@@ -1,0 +1,3077 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل مشروع X/O — شرح تفاعلي لكل سطر كود | ENG: Anas Hamdy</title>
+<meta name="author" content="Eng. Anas Hamdy">
+<meta name="description" content="دليل تفاعلي كامل لمشروع لعبة X/O بالذكاء الاصطناعي (Minimax) — شرح سطر بسطر لكل ملفات الكود. إعداد وتطوير: ENG: Anas Hamdy">
+<meta name="generator" content="ENG: Anas Hamdy">
+<meta property="og:title" content="دليل مشروع X/O التفاعلي — ENG: Anas Hamdy">
+<meta property="og:description" content="شرح تفاعلي لكل سطر كود في مشروع Tic Tac Toe بالذكاء الاصطناعي.">
+<style>
+/* ============ 1. المتغيرات والألوان ============ */
+:root{
+  --bg:#eef3fb; --bg-soft:#f6f9fd;
+  --card:#ffffff; --card-2:#f8fafc;
+  --ink:#0f1b2d; --ink-2:#1e2c40; --muted:#5a6b82; --muted-2:#8595a8;
+  --line:#e3eaf4; --line-2:#eef3f9;
+  --accent:#2563eb; --accent-soft:#e8f0ff;
+  --teal:#0d9488; --teal-soft:#e6fbf7;
+  --violet:#7c3aed; --violet-soft:#f3ecff;
+  --amber:#b45309; --amber-soft:#fff7e6;
+  --good:#15803d; --good-soft:#e9fbef;
+  --bad:#b91c1c; --bad-soft:#fdecec;
+  --code-bg:#f8fafc; --code-ink:#1f2937; --code-line:#eef2f8;
+  --t-kw:#cf222e; --t-str:#0a3069; --t-com:#6e7781; --t-num:#0550ae; --t-fn:#8250df;
+  --term-bg:#0e1726; --term-ink:#d7e3f4;
+  --shadow-sm:0 2px 8px rgba(15,27,45,.05);
+  --shadow:0 10px 30px rgba(15,27,45,.07);
+  --shadow-lg:0 24px 60px rgba(15,27,45,.12);
+  --r:18px;
+  --sidebar:274px;
+}
+html[data-theme="dark"]{
+  --bg:#0b1220; --bg-soft:#0e1727;
+  --card:#121c2e; --card-2:#0f1829;
+  --ink:#e8eefb; --ink-2:#cfdcf2; --muted:#94a6c0; --muted-2:#7286a3;
+  --line:#21304a; --line-2:#1a2740;
+  --accent:#6ea8ff; --accent-soft:#16233c;
+  --teal:#2dd4bf; --teal-soft:#0f2b2a;
+  --violet:#a78bfa; --violet-soft:#1e1735;
+  --amber:#fbbf24; --amber-soft:#2a2110;
+  --good:#4ade80; --good-soft:#10261a;
+  --bad:#f87171; --bad-soft:#2a1414;
+  --code-bg:#0d1626; --code-ink:#dbe6f6; --code-line:#17233a;
+  --t-kw:#ff7b72; --t-str:#a5d6ff; --t-com:#8b949e; --t-num:#79c0ff; --t-fn:#d2a8ff;
+  --term-bg:#060c16;
+  --shadow-sm:0 2px 10px rgba(0,0,0,.3);
+  --shadow:0 12px 34px rgba(0,0,0,.38);
+  --shadow-lg:0 26px 70px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+.coder,[id]{scroll-margin-top:84px}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI","Tahoma","Noto Kufi Arabic",Arial,sans-serif;
+  line-height:1.9;-webkit-font-smoothing:antialiased;
+  transition:background .45s ease,color .45s ease;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(720px 520px at 88% -8%,rgba(37,99,235,.13),transparent 62%),
+    radial-gradient(620px 480px at 4% 4%,rgba(13,148,136,.12),transparent 60%),
+    radial-gradient(560px 420px at 50% 108%,rgba(124,58,237,.10),transparent 65%);
+}
+html[data-theme="dark"] body::before{
+  background:
+    radial-gradient(720px 520px at 88% -8%,rgba(37,99,235,.22),transparent 62%),
+    radial-gradient(620px 480px at 4% 4%,rgba(13,148,136,.18),transparent 60%),
+    radial-gradient(560px 420px at 50% 108%,rgba(124,58,237,.18),transparent 65%);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:rgba(37,99,235,.22)}
+
+/* ============ 2. شريط التقدم ============ */
+#bar{position:fixed;top:0;right:0;left:0;height:3px;z-index:120;background:transparent}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--teal),var(--violet));
+  box-shadow:0 0 14px rgba(37,99,235,.7);transition:width .12s linear}
+
+/* ============ 3. الشريط العلوي ============ */
+.topbar{
+  position:fixed;top:3px;right:0;left:0;height:64px;z-index:100;
+  display:flex;align-items:center;gap:12px;padding:0 18px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(16px) saturate(1.3);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.2px}
+.brand .logo{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;
+  box-shadow:0 8px 20px rgba(37,99,235,.35);font-size:17px;font-weight:900;
+}
+.brand small{display:block;font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:0}
+.top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;
+  transition:.25s;font-size:1rem;
+}
+.icon-btn:hover{transform:translateY(-2px);border-color:var(--accent);color:var(--accent);box-shadow:var(--shadow-sm)}
+#menuBtn{display:none}
+
+/* ============ 4. الشريط الجانبي ============ */
+.side{
+  position:fixed;top:67px;right:0;bottom:0;width:var(--sidebar);z-index:90;
+  padding:18px 14px 30px;overflow-y:auto;
+  background:color-mix(in srgb,var(--card) 62%,transparent);
+  border-inline-start:1px solid var(--line);
+  backdrop-filter:blur(10px);
+}
+.side::-webkit-scrollbar{width:6px}
+.side::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+.side-title{font-size:.72rem;font-weight:800;color:var(--muted-2);letter-spacing:.14em;
+  margin:14px 10px 8px;text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:11px;width:100%;text-align:right;
+  padding:10px 12px;margin-bottom:4px;border-radius:12px;border:1px solid transparent;
+  background:transparent;color:var(--ink-2);font:inherit;font-size:.94rem;font-weight:600;
+  cursor:pointer;transition:.22s;position:relative;
+}
+.nav-item:hover{background:var(--card);border-color:var(--line);transform:translateX(-3px)}
+.nav-item.on{
+  background:linear-gradient(90deg,var(--accent-soft),transparent);
+  border-color:color-mix(in srgb,var(--accent) 30%,transparent);
+  color:var(--accent);font-weight:800;
+}
+.nav-item.on::before{content:"";position:absolute;inset-inline-start:0;top:22%;bottom:22%;
+  width:3px;border-radius:9px;background:var(--accent)}
+.nav-item .ni{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:var(--card-2);border:1px solid var(--line);font-size:.78rem;font-weight:800;flex:0 0 26px}
+.nav-item.on .ni{background:var(--accent);color:#fff;border-color:transparent}
+.nav-item .tag{margin-inline-start:auto;font-size:.66rem;font-weight:800;color:var(--muted-2);
+  background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.side-note{margin-top:16px;padding:12px 13px;border-radius:14px;font-size:.8rem;line-height:1.75;
+  background:var(--amber-soft);border:1px dashed color-mix(in srgb,var(--amber) 40%,transparent);color:var(--ink-2)}
+.side-note b{color:var(--amber)}
+.side-credit{
+  margin-top:14px;padding:11px 12px;border-radius:13px;display:flex;align-items:center;gap:10px;
+  background:linear-gradient(135deg,var(--accent-soft),transparent 72%),var(--card);
+  border:1px solid var(--line);box-shadow:var(--shadow-sm)
+}
+.side-credit .sc-badge{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 30px;
+  background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;
+  font-size:.56rem;font-weight:900;letter-spacing:.06em
+}
+.side-credit .sc-name{font-weight:900;font-size:.86rem;direction:ltr;text-align:right;letter-spacing:.2px}
+.side-credit .sc-role{font-size:.7rem;color:var(--muted);line-height:1.5}
+
+/* ============ 5. الحاوية ============ */
+main{margin-inline-start:var(--sidebar);padding:88px 26px 90px;position:relative;z-index:1}
+.wrap{max-width:1080px;margin:auto}
+
+/* ============ 6. الصفحات ============ */
+.page{display:none}
+.page.active{display:block;animation:pageIn .5s cubic-bezier(.2,.75,.3,1)}
+@keyframes pageIn{from{opacity:0;transform:translateY(16px) scale(.995)}to{opacity:1;transform:none}}
+
+/* ============ 7. الهيرو ============ */
+.hero{
+  position:relative;overflow:hidden;border-radius:26px;padding:40px 38px 34px;
+  background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(13,148,136,.08) 55%,rgba(124,58,237,.09));
+  border:1px solid var(--line);box-shadow:var(--shadow);
+}
+.hero::after{
+  content:"";position:absolute;width:420px;height:420px;border-radius:50%;
+  background:radial-gradient(circle,rgba(37,99,235,.22),transparent 66%);
+  top:-190px;left:-120px;animation:float 13s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(26px,34px) scale(1.09)}}
+.hero .eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:800;
+  color:var(--accent);background:var(--card);border:1px solid var(--line);
+  padding:5px 13px;border-radius:999px;margin-bottom:14px;box-shadow:var(--shadow-sm)
+}
+.hero h1{
+  margin:0 0 10px;font-size:2.5rem;line-height:1.3;font-weight:900;letter-spacing:-1px;
+  background:linear-gradient(100deg,var(--ink) 20%,var(--accent) 55%,var(--teal) 85%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .sub{font-size:1.06rem;color:var(--muted);max-width:62ch;margin:0 0 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  background:var(--card);border:1px solid var(--line);border-radius:999px;
+  padding:5px 14px;font-size:.84rem;font-weight:600;color:var(--ink-2);
+  box-shadow:var(--shadow-sm);transition:.25s
+}
+.chip:hover{transform:translateY(-2px);border-color:var(--accent);color:var(--accent)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;padding:11px 22px;border-radius:13px;
+  font:inherit;font-weight:800;font-size:.94rem;cursor:pointer;border:1px solid transparent;
+  transition:.25s;position:relative;overflow:hidden
+}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#1d4ed8);color:#fff;
+  box-shadow:0 10px 26px rgba(37,99,235,.34)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(37,99,235,.44)}
+.btn.ghost{background:var(--card);border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+
+/* ============ 8. أرقام إحصائية ============ */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+  box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;
+  background:linear-gradient(var(--accent),var(--teal))}
+.stat b{display:block;font-size:1.85rem;font-weight:900;line-height:1.2;
+  background:linear-gradient(120deg,var(--accent),var(--teal));-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.stat span{font-size:.82rem;color:var(--muted);font-weight:600}
+
+/* ============ 9. عناوين وأقسام ============ */
+.sec{margin-top:44px}
+h2{font-size:1.42rem;font-weight:900;letter-spacing:-.4px;margin:0 0 14px;
+  display:flex;align-items:center;gap:11px}
+h2 .h-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 34px;
+  background:var(--accent-soft);color:var(--accent);font-size:1rem;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+h3{font-size:1.06rem;margin:22px 0 8px;color:var(--accent);font-weight:800}
+p{margin:8px 0}
+.lead{color:var(--muted);font-size:1rem}
+
+/* ============ 10. كروت ============ */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 24px;box-shadow:var(--shadow-sm);transition:.3s
+}
+.card.hover:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--accent) 26%,var(--line))}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.box-title{font-weight:900;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:1rem}
+.card.yes{background:linear-gradient(180deg,var(--good-soft),var(--card) 55%)}
+.card.no{background:linear-gradient(180deg,var(--bad-soft),var(--card) 55%)}
+ul.clean{list-style:none;padding:0;margin:6px 0}
+ul.clean li{position:relative;padding-inline-start:22px;margin:7px 0;font-size:.94rem}
+ul.clean li::before{content:"";position:absolute;inset-inline-start:0;top:11px;width:8px;height:8px;
+  border-radius:50%;background:var(--accent);opacity:.55}
+.card.yes ul.clean li::before{background:var(--good)}
+.card.no ul.clean li::before{background:var(--bad)}
+
+.note,.tip,.warn-box{border-radius:0 14px 14px 0;padding:13px 17px;margin:16px 0;font-size:.93rem;
+  border-inline-start:4px solid var(--amber);background:var(--amber-soft);color:var(--ink-2)}
+.tip{border-color:var(--good);background:var(--good-soft)}
+.warn-box{border-color:var(--bad);background:var(--bad-soft)}
+.note b,.tip b{color:inherit}
+
+/* ============ 11. جدول ============ */
+.tbl-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:.92rem}
+th,td{border-bottom:1px solid var(--line-2);padding:12px 14px;text-align:right;vertical-align:top}
+th{background:var(--card-2);font-weight:800;font-size:.86rem;color:var(--ink-2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:.2s}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+td code,th code{font-size:.88em}
+
+code{background:var(--card-2);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;
+  font-family:"Cascadia Code",Consolas,ui-monospace,monospace;font-size:.88em;direction:ltr;
+  display:inline-block;color:var(--ink-2)}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+
+/* ============ 12. مخطط التدفق ============ */
+.flow{display:flex;flex-direction:column;gap:0;position:relative}
+.flow-step{display:flex;gap:14px;align-items:flex-start;cursor:pointer;padding:11px 14px;
+  border-radius:14px;transition:.3s;border:1px solid transparent;position:relative}
+.flow-step:hover{background:var(--card-2)}
+.flow-step.on{background:var(--card);border-color:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:var(--shadow-sm)}
+.flow-step .dot{flex:0 0 40px;height:40px;border-radius:13px;display:grid;place-items:center;
+  background:var(--card-2);border:1px solid var(--line);font-weight:900;color:var(--muted);
+  transition:.35s;font-size:.9rem}
+.flow-step.on .dot{background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;
+  border-color:transparent;box-shadow:0 8px 18px rgba(37,99,235,.32);transform:scale(1.06)}
+.flow-step > div:not(.dot){flex:1;min-width:0}
+.flow-step .ft{font-weight:800;font-size:.98rem}
+.flow-step .fd{font-size:.86rem;color:var(--muted);line-height:1.7}
+.flow-line{width:2px;height:16px;margin-inline-start:33px;
+  background:linear-gradient(var(--line),color-mix(in srgb,var(--accent) 40%,var(--line)))}
+
+/* ============ 13. بطاقات الملفات ============ */
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.fcard{
+  text-align:right;background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:18px;cursor:pointer;font:inherit;color:inherit;position:relative;overflow:hidden;
+  transition:.32s cubic-bezier(.2,.7,.3,1);box-shadow:var(--shadow-sm)
+}
+.fcard::before{content:"";position:absolute;inset:0;opacity:0;transition:.35s;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 60%)}
+.fcard:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--accent) 34%,var(--line))}
+.fcard:hover::before{opacity:1}
+.fcard .fi{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;margin-bottom:12px;
+  background:var(--accent-soft);color:var(--accent);font-weight:900;font-size:1.05rem;
+  border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+.fcard b{display:block;font-size:1.05rem;font-family:"Cascadia Code",Consolas,monospace;
+  direction:ltr;text-align:right;margin-bottom:5px}
+.fcard span{font-size:.87rem;color:var(--muted);display:block;line-height:1.7}
+.fcard .go{position:absolute;top:16px;left:16px;color:var(--muted-2);font-size:1.1rem;transition:.3s}
+.fcard:hover .go{color:var(--accent);transform:translateX(-5px)}
+
+/* ============ 14. رأس صفحة الملف ============ */
+.phead{
+  border-radius:24px;padding:30px 32px;border:1px solid var(--line);box-shadow:var(--shadow);
+  background:linear-gradient(135deg,var(--accent-soft),transparent 45%),var(--card);
+  display:flex;gap:24px;align-items:center;flex-wrap:wrap;position:relative;overflow:hidden
+}
+.phead::after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(37,99,235,.16),transparent 65%);bottom:-160px;left:-60px}
+.phead-main{flex:1 1 420px;min-width:280px;position:relative}
+.pbadge{display:inline-block;font-size:.74rem;font-weight:800;color:var(--accent);
+  background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));
+  padding:4px 12px;border-radius:999px;margin-bottom:10px}
+.phead h1{margin:0 0 8px;font-size:2rem;font-weight:900;letter-spacing:-.6px;
+  font-family:"Cascadia Code",Consolas,monospace;direction:ltr;text-align:right}
+.phead p{margin:0;color:var(--muted);max-width:56ch}
+.pstats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pstat{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:6px 12px;
+  font-size:.8rem;font-weight:700;color:var(--ink-2);box-shadow:var(--shadow-sm)}
+.pstat b{color:var(--accent)}
+.phead-art{flex:0 0 150px;display:grid;place-items:center}
+.phead-art svg{width:130px;height:130px;filter:drop-shadow(0 10px 24px rgba(37,99,235,.2))}
+
+/* ============ 15. خريطة الدوال ============ */
+.fnmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}
+.fncard{
+  text-align:right;font:inherit;color:inherit;cursor:pointer;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:13px 15px;transition:.26s;
+  box-shadow:var(--shadow-sm);position:relative
+}
+.fncard:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow)}
+.fncard.on{border-color:var(--accent);background:var(--accent-soft)}
+.fncard b{display:block;font-family:"Cascadia Code",Consolas,monospace;direction:ltr;text-align:right;
+  font-size:.9rem;color:var(--accent);margin-bottom:3px}
+.fncard span{font-size:.82rem;color:var(--muted);line-height:1.65;display:block}
+
+/* ============ 16. عارض الكود ============ */
+.coder{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--card);
+  box-shadow:var(--shadow)}
+.coder-head{display:flex;align-items:center;gap:9px;padding:10px 14px;background:var(--card-2);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tl-dots{display:flex;gap:5px}
+.tl-dots i{width:11px;height:11px;border-radius:50%;display:block}
+.tl-dots i:nth-child(1){background:#ff5f57}.tl-dots i:nth-child(2){background:#febc2e}.tl-dots i:nth-child(3){background:#28c840}
+.coder-file{font-family:"Cascadia Code",Consolas,monospace;font-size:.86rem;color:var(--muted);
+  direction:ltr;font-weight:700}
+.coder-tools{margin-inline-start:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tool-btn{
+  border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:9px;
+  padding:5px 11px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:.2s;
+  display:inline-flex;align-items:center;gap:5px
+}
+.tool-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.tool-btn.on{background:var(--accent);color:#fff;border-color:transparent}
+.coder-body{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);gap:0;direction:ltr}
+.code-list{
+  max-height:600px;overflow-y:auto;padding:12px 0;background:var(--code-bg);
+  border-inline-end:1px solid var(--line);direction:ltr;scrollbar-width:thin
+}
+.code-list::-webkit-scrollbar{width:9px}
+.code-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+.cline{
+  display:flex;gap:0;font-family:"Cascadia Code",Consolas,ui-monospace,monospace;
+  font-size:.8rem;line-height:1.9;cursor:pointer;transition:.16s;position:relative;
+  border-inline-start:3px solid transparent
+}
+.cline:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.cline.sel{background:color-mix(in srgb,var(--accent) 12%,transparent);border-inline-start-color:var(--accent)}
+.cline.dim{opacity:.32}
+.cline.range{background:color-mix(in srgb,var(--teal) 9%,transparent)}
+.cline .ln{
+  flex:0 0 46px;text-align:right;padding-inline-end:12px;color:var(--muted-2);
+  user-select:none;font-size:.76rem;border-inline-end:1px solid var(--code-line);margin-inline-end:12px
+}
+.cline.sel .ln{color:var(--accent);font-weight:800}
+.cline .cc{white-space:pre;padding-inline-end:14px;color:var(--code-ink);flex:1;overflow-x:auto;scrollbar-width:none}
+.cline .cc::-webkit-scrollbar{display:none}
+.cline .marker{position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:0}
+.cline.sel .marker{opacity:1}
+.tok-kw{color:var(--t-kw);font-weight:700}
+.tok-str{color:var(--t-str)}
+.tok-com{color:var(--t-com);font-style:italic}
+.tok-num{color:var(--t-num)}
+.tok-fn{color:var(--t-fn)}
+
+.explain-pane{
+  padding:20px 22px;overflow-y:auto;max-height:600px;background:var(--card);
+  scrollbar-width:thin;direction:rtl;text-align:right
+}
+.explain-pane::-webkit-scrollbar{width:9px}
+.explain-pane::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+.exp-empty{color:var(--muted);text-align:center;padding:50px 10px;font-size:.92rem;line-height:2}
+.exp-empty .big{font-size:2.4rem;display:block;margin-bottom:10px;opacity:.5}
+.exp-num{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;
+  color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 11px;
+  border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);margin-bottom:10px}
+.exp-code{
+  font-family:"Cascadia Code",Consolas,monospace;font-size:.82rem;direction:ltr;text-align:left;
+  background:var(--code-bg);border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+  white-space:pre-wrap;word-break:break-word;color:var(--code-ink);margin-bottom:14px;
+  line-height:1.7;max-height:150px;overflow:auto
+}
+.exp-what{font-size:.94rem;line-height:1.95;margin:0 0 12px}
+.exp-what b{color:var(--accent)}
+.tok-list{list-style:none;padding:0;margin:12px 0}
+.tok-list li{display:flex;gap:9px;align-items:flex-start;padding:8px 0;
+  border-bottom:1px dashed var(--line);font-size:.875rem;line-height:1.8}
+.tok-list li:last-child{border-bottom:0}
+.tok-list .tk{
+  font-family:"Cascadia Code",Consolas,monospace;direction:ltr;flex:0 0 auto;
+  background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;
+  font-size:.8rem;color:var(--violet);font-weight:700;max-width:44%;word-break:break-word
+}
+.tok-list .td{flex:1;color:var(--ink-2)}
+.exp-warn{margin-top:12px;padding:10px 13px;border-radius:11px;font-size:.85rem;line-height:1.8;
+  background:var(--amber-soft);border-inline-start:3px solid var(--amber);color:var(--ink-2)}
+.exp-warn b{color:var(--amber)}
+.exp-nav{display:flex;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-2)}
+.exp-nav button{flex:1;border:1px solid var(--line);background:var(--card-2);color:var(--ink-2);
+  border-radius:10px;padding:8px;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;transition:.2s}
+.exp-nav button:hover{background:var(--accent);color:#fff;border-color:transparent}
+.exp-progress{font-size:.74rem;color:var(--muted-2);text-align:center;margin-top:9px;font-weight:700}
+
+/* ============ 17. المحاكيات ============ */
+.demo{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;
+  box-shadow:var(--shadow-sm)}
+.demo-head{display:flex;align-items:center;gap:9px;margin-bottom:16px;flex-wrap:wrap}
+.demo-head .dt{font-weight:900;font-size:1rem}
+.demo-head .ds{font-size:.84rem;color:var(--muted)}
+.demo-tools{margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap}
+
+.board-wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.grid3x3{display:grid;grid-template-columns:repeat(3,86px);grid-template-rows:repeat(3,86px);gap:7px}
+.cell{
+  border:1.5px solid color-mix(in srgb,var(--accent) 26%,var(--line));
+  background:color-mix(in srgb,var(--accent) 7%,var(--card));
+  border-radius:14px;cursor:pointer;
+  font-size:2.1rem;font-weight:900;display:grid;place-items:center;color:var(--ink);
+  transition:.22s cubic-bezier(.2,.8,.3,1);position:relative;font-family:"Segoe UI",sans-serif;
+  padding:0;line-height:1
+}
+.cell:hover:not(:disabled){background:var(--accent-soft);transform:translateY(-2px);border-color:var(--accent)}
+.cell:disabled{cursor:default}
+.cell.x{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+.cell.o{color:var(--violet);background:color-mix(in srgb,var(--violet) 9%,var(--card))}
+.cell.pop{animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.4);opacity:.2}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+.cell.win{background:linear-gradient(135deg,var(--good-soft),color-mix(in srgb,var(--good) 18%,var(--card)));
+  border-color:var(--good);color:var(--good);animation:winPulse 1.1s ease-in-out infinite}
+@keyframes winPulse{0%,100%{box-shadow:0 0 0 0 rgba(21,128,61,.35)}50%{box-shadow:0 0 0 9px rgba(21,128,61,0)}}
+.cell .hint{position:absolute;top:3px;inset-inline-start:5px;font-size:.6rem;color:var(--muted-2);font-weight:700}
+.cell .score{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);
+  font-size:.62rem;font-weight:800;padding:0 5px;border-radius:6px;background:var(--card);
+  border:1px solid var(--line);line-height:1.5}
+.board-side{flex:1 1 260px;min-width:230px}
+.status-line{font-weight:800;font-size:.95rem;padding:9px 14px;border-radius:11px;
+  background:var(--card-2);border:1px solid var(--line);margin-bottom:12px;transition:.3s}
+.status-line.win{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.status-line.draw{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+.kv{display:flex;gap:8px;align-items:baseline;font-size:.84rem;margin:7px 0;flex-wrap:wrap}
+.kv .k{color:var(--muted);font-weight:700;min-width:96px}
+.kv .v{font-family:"Cascadia Code",Consolas,monospace;direction:ltr;font-size:.8rem;
+  background:var(--card-2);border:1px solid var(--line);border-radius:7px;padding:2px 8px;color:var(--ink-2)}
+.mini-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+
+/* ============ 18. الترمنال ============ */
+.term{background:var(--term-bg);border-radius:16px;padding:0;overflow:hidden;
+  box-shadow:0 18px 44px rgba(6,12,22,.35);border:1px solid rgba(255,255,255,.07)}
+.term-head{display:flex;align-items:center;gap:8px;padding:9px 13px;background:rgba(255,255,255,.05);
+  border-bottom:1px solid rgba(255,255,255,.07)}
+.term-head .tt{font-family:"Cascadia Code",Consolas,monospace;font-size:.74rem;color:#8fa6c4;direction:ltr}
+.term-body{padding:16px 18px;font-family:"Cascadia Code",Consolas,monospace;font-size:.82rem;
+  line-height:1.95;color:var(--term-ink);direction:ltr;text-align:left;min-height:180px;
+  white-space:pre-wrap;word-break:break-word;max-height:420px;overflow-y:auto}
+.term-body .x{color:#7cc4ff;font-weight:800}
+.term-body .o{color:#c9a5ff;font-weight:800}
+.term-body .ok{color:#7ee2a8;font-weight:700}
+.term-body .warnc{color:#ffd479}
+.term-body .p{color:#5f7fa8}
+.term-body .cursor{display:inline-block;width:8px;height:15px;background:#7cc4ff;
+  vertical-align:-2px;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ============ 19. الاختبار ============ */
+.quiz{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;
+  box-shadow:var(--shadow-sm)}
+.q-item{padding:16px 0;border-bottom:1px dashed var(--line)}
+.q-item:last-of-type{border-bottom:0}
+.q-text{font-weight:800;font-size:.96rem;margin-bottom:10px;display:flex;gap:8px}
+.q-text .qn{flex:0 0 24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-size:.74rem;font-weight:900}
+.q-opts{display:flex;flex-direction:column;gap:7px}
+.q-opt{
+  text-align:right;font:inherit;font-size:.88rem;padding:9px 14px;border-radius:11px;
+  border:1px solid var(--line);background:var(--card-2);color:var(--ink-2);cursor:pointer;
+  transition:.2s;display:flex;align-items:center;gap:9px
+}
+.q-opt:hover:not(.locked){border-color:var(--accent);background:var(--accent-soft);transform:translateX(-3px)}
+.q-opt .oi{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;
+  place-items:center;font-size:.66rem;font-weight:800;flex:0 0 20px;color:var(--muted)}
+.q-opt.correct{background:var(--good-soft);border-color:var(--good);color:var(--good);font-weight:700}
+.q-opt.correct .oi{background:var(--good);color:#fff;border-color:transparent}
+.q-opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.q-opt.wrong .oi{background:var(--bad);color:#fff;border-color:transparent}
+.q-opt.locked{cursor:default}
+.q-exp{margin-top:9px;font-size:.84rem;line-height:1.85;padding:9px 13px;border-radius:10px;
+  background:var(--accent-soft);border-inline-start:3px solid var(--accent);color:var(--ink-2);
+  display:none;animation:pageIn .35s}
+.q-exp.show{display:block}
+.quiz-foot{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:14px;
+  border-top:1px solid var(--line-2);font-weight:800;font-size:.9rem}
+.quiz-score{color:var(--accent);font-size:1.1rem}
+
+/* ============ 20. كشف/أكورديون ============ */
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0;margin:9px 0;
+  overflow:hidden;transition:.25s}
+details[open]{border-color:color-mix(in srgb,var(--accent) 28%,var(--line));box-shadow:var(--shadow-sm)}
+summary{padding:13px 17px;cursor:pointer;font-weight:800;font-size:.93rem;list-style:none;
+  display:flex;align-items:center;gap:9px;transition:.2s}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";width:21px;height:21px;border-radius:7px;background:var(--accent-soft);
+  color:var(--accent);display:grid;place-items:center;font-weight:900;font-size:.85rem;
+  transition:.3s;margin-inline-start:auto;flex:0 0 21px}
+details[open] summary::after{content:"−";transform:rotate(180deg)}
+summary:hover{background:var(--card-2)}
+details .d-body{padding:0 17px 15px;font-size:.9rem;line-height:1.9;color:var(--ink-2);
+  animation:pageIn .3s}
+
+/* ============ 21. حركات الظهور ============ */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.7,.3,1),transform .75s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 22. توست ============ */
+#toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,90px);z-index:200;
+  background:var(--ink);color:var(--bg);padding:11px 22px;border-radius:12px;font-weight:700;
+  font-size:.88rem;box-shadow:var(--shadow-lg);transition:.4s cubic-bezier(.2,.8,.3,1);opacity:0}
+#toast.show{transform:translate(-50%,0);opacity:1}
+
+/* ============ 23. زر أعلى الصفحة ============ */
+#top{position:fixed;bottom:24px;inset-inline-end:24px;z-index:95;width:44px;height:44px;
+  border-radius:13px;border:1px solid var(--line);background:var(--card);color:var(--accent);
+  display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);opacity:0;
+  pointer-events:none;transition:.35s;font-size:1.1rem}
+#top.show{opacity:1;pointer-events:auto}
+#top:hover{transform:translateY(-3px)}
+
+/* ============ 24. أسهم التنقل بين الصفحات ============ */
+.pagenav{display:flex;gap:10px;margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.pagenav button{flex:1;text-align:right;padding:14px 18px;border-radius:14px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:.26s;box-shadow:var(--shadow-sm)}
+.pagenav button:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}
+.pagenav .pn-l{font-size:.74rem;color:var(--muted);font-weight:700;display:block;margin-bottom:2px}
+.pagenav .pn-t{font-weight:900;font-size:.96rem;color:var(--accent);font-family:"Cascadia Code",Consolas,monospace}
+
+/* ============ 24.5 توثيق المؤلف ============ */
+.hero-author{
+  display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;
+  background:var(--card);border:1px solid var(--line);border-radius:999px;
+  padding:6px 16px 6px 8px;box-shadow:var(--shadow-sm);font-size:.86rem;color:var(--muted);
+  font-weight:600;transition:.3s
+}
+.hero-author:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--shadow)}
+.hero-author .ha-badge{
+  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:0 0 26px;
+  background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;
+  font-size:.6rem;font-weight:900;letter-spacing:.04em;box-shadow:0 4px 10px rgba(37,99,235,.3)
+}
+.hero-author b{color:var(--ink);font-weight:900;letter-spacing:.2px;direction:ltr}
+
+.credit{
+  margin-top:60px;padding:20px 24px;border-radius:20px;position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:15px;flex-wrap:wrap;
+  background:linear-gradient(135deg,var(--accent-soft),transparent 58%),var(--card);
+  border:1px solid var(--line);box-shadow:var(--shadow-sm)
+}
+.credit::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;
+  background:linear-gradient(var(--accent),var(--teal))}
+.credit::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(37,99,235,.14),transparent 68%);
+  bottom:-140px;left:-60px;pointer-events:none}
+.credit-badge{
+  width:54px;height:54px;border-radius:17px;display:grid;place-items:center;flex:0 0 54px;
+  background:linear-gradient(135deg,var(--accent),var(--teal));color:#fff;
+  font-weight:900;font-size:.76rem;letter-spacing:.08em;
+  box-shadow:0 12px 26px rgba(37,99,235,.34);position:relative;z-index:1
+}
+.credit-main{position:relative;z-index:1;flex:1 1 0;min-width:0}
+.credit-name{
+  font-weight:900;font-size:1.15rem;letter-spacing:.3px;direction:ltr;text-align:right;
+  background:linear-gradient(100deg,var(--ink) 20%,var(--accent) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.4
+}
+.credit-sub{font-size:.83rem;color:var(--muted);line-height:1.7}
+.credit-tag{
+  margin-inline-start:auto;position:relative;z-index:1;
+  font-size:.73rem;font-weight:800;color:var(--teal);background:var(--teal-soft);
+  border:1px solid color-mix(in srgb,var(--teal) 32%,transparent);
+  border-radius:999px;padding:5px 14px;white-space:nowrap
+}
+.credit-tag::before{content:"●";margin-inline-end:6px;font-size:.6rem;vertical-align:1px}
+
+/* ============ 25. الاستجابة ============ */
+@media (max-width:1100px){
+  .coder-body{grid-template-columns:1fr}
+  .cline .cc{white-space:pre-wrap;overflow-wrap:anywhere}
+  .code-list{max-height:400px;border-inline-end:0;border-bottom:1px solid var(--line)}
+  .explain-pane{max-height:520px}
+}
+@media (max-width:900px){
+  .topbar{padding:0 10px;gap:8px}
+  .brand{font-size:.9rem;gap:8px;min-width:0}
+  .brand small{display:none}
+  .brand .logo{width:33px;height:33px;border-radius:10px;font-size:15px}
+  main{margin-inline-start:0;padding:82px 14px 80px}
+  #menuBtn{display:grid}
+  .side{transform:translateX(100%);transition:transform .4s cubic-bezier(.2,.8,.3,1);
+    box-shadow:-20px 0 50px rgba(0,0,0,.18);width:280px;background:var(--card)}
+  .side.open{transform:none}
+  .hero{padding:28px 22px}
+  .hero h1{font-size:1.85rem}
+  .phead{padding:24px 20px}
+  .phead-art{display:none}
+  .grid3x3{grid-template-columns:repeat(3,72px);grid-template-rows:repeat(3,72px)}
+  .cell{font-size:1.8rem}
+  h2{font-size:1.22rem}
+  .backdrop{position:fixed;inset:0;background:rgba(10,18,32,.45);z-index:85;opacity:0;
+    pointer-events:none;transition:.3s;backdrop-filter:blur(2px)}
+  .backdrop.show{opacity:1;pointer-events:auto}
+}
+@media print{
+  .side,.topbar,#bar,#top,.pagenav{display:none!important}
+  main{margin:0;padding:0}
+  .page{display:block!important}
+  .card,.demo,.coder{box-shadow:none;break-inside:avoid}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="bar"><i></i></div>
+
+<!-- ============ الشريط العلوي ============ -->
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="القائمة">☰</button>
+  <div class="brand">
+    <div class="logo">X/O</div>
+    <div>دليل المشروع التفاعلي<small>كل سطر كود — مشروح بالتفصيل</small></div>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" title="تغيير الوضع">🌙</button>
+    <button class="icon-btn" id="printBtn" title="طباعة / PDF">🖨</button>
+  </div>
+</header>
+
+<!-- ============ الشريط الجانبي ============ -->
+<aside class="side" id="side">
+  <div class="side-title">الشرح التفاعلي</div>
+  <button class="nav-item on" data-go="home"><span class="ni">◉</span> الرئيسية <span class="tag">نظرة عامة</span></button>
+  <button class="nav-item" data-go="board"><span class="ni">1</span> board.py <span class="tag">56 سطر</span></button>
+  <button class="nav-item" data-go="ai"><span class="ni">2</span> ai.py <span class="tag">50 سطر</span></button>
+  <button class="nav-item" data-go="game"><span class="ni">3</span> game.py <span class="tag">53 سطر</span></button>
+
+  <div class="side-title">مراجع سريعة</div>
+  <button class="nav-item" data-go="board" data-jump="logic"><span class="ni">⚙</span> منطق اللوحة</button>
+  <button class="nav-item" data-go="ai" data-jump="minimax"><span class="ni">♟</span> خوارزمية Minimax</button>
+  <button class="nav-item" data-go="game" data-jump="loop"><span class="ni">↻</span> حلقة اللعبة</button>
+  <button class="nav-item" data-go="home" data-jump="glossary"><span class="ni">A</span> المعجم</button>
+
+  <div class="side-note">
+    <b>نصيحة:</b> اضغط على أي سطر في الكود على الشمال، هيظهر لك شرحه الكامل على اليمين — كلمة بكلمة.
+  </div>
+
+  <div class="side-credit">
+    <span class="sc-badge">ENG</span>
+    <div>
+      <div class="sc-name">Anas Hamdy</div>
+      <div class="sc-role">إعداد وتوثيق المشروع</div>
+    </div>
+  </div>
+</aside>
+<div class="backdrop" id="backdrop"></div>
+
+<!-- ============ المحتوى ============ -->
+<main>
+<div class="wrap">
+
+<!-- ================= الصفحة الرئيسية ================= -->
+<section class="page active" id="p-home">
+  <div class="hero">
+    <span class="eyebrow">● مشروع مادة الذكاء الاصطناعي — EELU — Fall 2026/2027</span>
+    <h1>لعبة X/O بذكاء اصطناعي حقيقي<br>مشروحة سطر بسطر</h1>
+    <p class="sub">دليل تفاعلي كامل: تفتح أي ملف من ملفات المشروع، تضغط على أي سطر كود،
+       وتلاقي شرحه بالتفصيل الممل — الكلمة دي وظيفتها إيه، وليه مكتوبة بالشكل ده،
+       وإيه اللي يحصل لو شلتها. مناسب للمبتدئ والمتوسط.</p>
+    <p class="hero-author">
+      <span class="ha-badge">ENG</span>
+      <span>إعداد وتطوير هذا الدليل: <b>Anas Hamdy</b></span>
+    </p>
+    <div class="chips">
+      <span class="chip">🐍 Python فقط</span>
+      <span class="chip">♟ Minimax</span>
+      <span class="chip">📄 3 ملفات</span>
+      <span class="chip">🎮 تجربة لعب مباشرة</span>
+      <span class="chip">📚 بدون أي مكتبات خارجية</span>
+    </div>
+    <div class="cta">
+      <button class="btn primary" data-go="board">ابدأ من board.py ←</button>
+      <button class="btn ghost" data-scroll="play">🎮 جرّب اللعبة الآن</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b data-count="3">0</b><span>ملفات بايثون</span></div>
+      <div class="stat"><b data-count="12">0</b><span>دالة (function)</span></div>
+      <div class="stat"><b data-count="159">0</b><span>سطر كود</span></div>
+      <div class="stat"><b data-count="0">0</b><span>مكتبات خارجية</span></div>
+    </div>
+  </div>
+
+  <!-- الفكرة -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">💡</span> الفكرة في 30 ثانية</h2>
+    <div class="card">
+      <p>اللعبة <strong>X/O</strong> على لوحة 3×3 في الـ Terminal. أنت <code>X</code>، والكمبيوتر <code>O</code>.
+         أنت تدخل رقم من 1 إلى 9، والكمبيوتر يرد باختيار خانة.</p>
+      <p>الكمبيوتر <strong>مش بيختار عشوائي</strong>. بيستخدم خوارزمية بحث اسمها
+         <strong>Minimax</strong>: بيتخيل كل الاحتمالات لحد آخر اللعبة، وبعدين يرجع بالنتيجة
+         لورا ويختار التحرك اللي بيضمن له أفضل نتيجة ممكنة. النتيجة: <strong>مستحيل تكسبه</strong>
+         لو لعبت غلط، وأفضل نتيجة ليك هي التعادل.</p>
+      <div class="tip"><b>ليه المشروع ده مناسب؟</b> لأن المطلوب "تطبيق يعتمد على خوارزمية بحث".
+         و Minimax هو أوضح مثال على البحث في شجرة اللعبة — ومفيش أبسط منه في الشرح.</div>
+    </div>
+  </div>
+
+  <!-- النطاق -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🎯</span> هنعمل إيه بالظبط — ومش هنعمل إيه</h2>
+    <div class="grid2">
+      <div class="card yes">
+        <div class="box-title">✅ داخل نطاق المشروع</div>
+        <ul class="clean">
+          <li>لوحة 3×3 تظهر في الـ Terminal.</li>
+          <li>اللاعب يدخل 1–9، والبرنامج يرفض أي إدخال غلط.</li>
+          <li>بعد كل نقلة: فحص الفوز أو التعادل.</li>
+          <li>الكمبيوتر يلعب بـ Minimax.</li>
+          <li>عرض النتيجة النهائية.</li>
+          <li>3 ملفات بايثون بس — كل ملف له مسؤولية واحدة.</li>
+        </ul>
+      </div>
+      <div class="card no">
+        <div class="box-title">❌ خارج النطاق (عن قصد)</div>
+        <ul class="clean">
+          <li>لا واجهة رسومية ولا أزرار.</li>
+          <li>لا مستويات صعوبة — كمبيوتر واحد لا يُهزَم.</li>
+          <li>لا Alpha-Beta ولا تحسينات متقدمة.</li>
+          <li>لا حفظ ألعاب ولا إنترنت ولا قاعدة بيانات.</li>
+          <li>لا مكتبات خارجية — Python القياسية فقط.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>القاعدة الذهبية:</b> أي فكرة مش موجودة في العمود الأخضر تعتبر خارج المشروع.
+       لو عايزين نضيفها، تتكتب هنا الأول ويتفق عليها الفريق قبل التنفيذ.</div>
+  </div>
+
+  <!-- دورة اللعب -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">↻</span> دورة اللعب — اضغط على أي خطوة</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="flow" id="flowHome">
+          <div class="flow-step on" data-fd="البرنامج يبدأ بلوحة فاضية، والدور للاعب (X). بيطبع أرقام الخانات 1–9 عشان تعرف تدخل إيه.">
+            <div class="dot">1</div>
+            <div><div class="ft">بداية اللعبة</div><div class="fd">لوحة فاضية + طباعة الأرقام</div></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step" data-fd="get_player_move بتقرأ الرقم، تتأكد إنه رقم من 1 لـ 9، وتتأكد إن الخانة فاضية. لو غلط، تفضل تسأل تاني في حلقة while.">
+            <div class="dot">2</div>
+            <div><div class="ft">اللاعب يختار خانة</div><div class="fd">قراءة + تحقق من صحة الإدخال</div></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step" data-fd="بعد وضع X، بننادي winner() و is_draw(). لو فيه فائز أو اللوحة اتملت، اللعبة خلصت وبنخرج من الحلقة.">
+            <div class="dot">3</div>
+            <div><div class="ft">فحص النتيجة</div><div class="fd">فائز؟ تعادل؟</div></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step" data-fd="best_move بتحسب كل الخانات الفاضية بـ minimax وترجع أعلى نتيجة. الكمبيوتر يحط O في الخانة دي.">
+            <div class="dot">4</div>
+            <div><div class="ft">دور الكمبيوتر</div><div class="fd">Minimax يختار أفضل خانة</div></div>
+          </div>
+          <div class="flow-line"></div>
+          <div class="flow-step" data-fd="بعد كل نقلة (لاعب أو كمبيوتر) بنطبع اللوحة من جديد، وبنقلب الدور: X ← O ← X ... لحد ما اللعبة تخلص.">
+            <div class="dot">5</div>
+            <div><div class="ft">طباعة + تبديل الدور</div><div class="fd">تكرار لحد نهاية اللعبة</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center">
+        <div class="box-title">📖 شرح الخطوة</div>
+        <p id="flowText" class="muted" style="font-size:.95rem;line-height:2;min-height:130px">
+          البرنامج يبدأ بلوحة فاضية، والدور للاعب (X). بيطبع أرقام الخانات 1–9 عشان تعرف تدخل إيه.
+        </p>
+        <div class="tip" style="margin-top:auto">
+          كل خطوة من الخمسة دي موجودة في ملف معيّن: 1 و5 في <code>game.py</code>،
+          2 في <code>game.py</code>، 3 في <code>board.py</code>، 4 في <code>ai.py</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimax مبسط -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">♟</span> إزاي الكمبيوتر "يفكر"؟</h2>
+    <div class="card">
+      <p>تخيل إن كل تحرك هو <strong>فرع</strong> في شجرة. في آخر كل فرع بنكتب نتيجة:</p>
+      <div class="grid3" style="margin:14px 0">
+        <div class="card" style="text-align:center;padding:14px;background:var(--good-soft)">
+          <div style="font-size:1.6rem;font-weight:900;color:var(--good);direction:ltr">+1</div>
+          <div class="small muted">الكمبيوتر (O) كسب</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;background:var(--amber-soft)">
+          <div style="font-size:1.6rem;font-weight:900;color:var(--amber);direction:ltr">0</div>
+          <div class="small muted">تعادل</div>
+        </div>
+        <div class="card" style="text-align:center;padding:14px;background:var(--bad-soft)">
+          <div style="font-size:1.6rem;font-weight:900;color:var(--bad);direction:ltr">−1</div>
+          <div class="small muted">اللاعب (X) كسب</div>
+        </div>
+      </div>
+      <p>القيم بترجع لفوق: في دور الكمبيوتر بنختار <strong>الأكبر</strong> (max)،
+         وفي دور اللاعب بنفترض إنه هيختار <strong>الأصغر</strong> (min) — أسوأ حالة لينا.
+         كده القرار بيبقى آمن مهما لعب اللاعب.</p>
+    </div>
+
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">🎛 جرّب القاعدة بنفسك</div>
+          <div class="ds">عندنا 3 تحركات بنتايج مختلفة — مين يختار إيه؟</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:10px 0 18px" id="pickDemo">
+        <div class="pick" data-v="-1" style="flex:1 1 120px;text-align:center;padding:18px 10px;border:2px solid var(--line);border-radius:16px;background:var(--card-2);transition:.3s;cursor:pointer">
+          <div style="font-size:1.8rem;font-weight:900;direction:ltr">−1</div>
+          <div class="small muted">اللاعب يكسب</div>
+        </div>
+        <div class="pick" data-v="1" style="flex:1 1 120px;text-align:center;padding:18px 10px;border:2px solid var(--line);border-radius:16px;background:var(--card-2);transition:.3s;cursor:pointer">
+          <div style="font-size:1.8rem;font-weight:900;direction:ltr">+1</div>
+          <div class="small muted">الكمبيوتر يكسب</div>
+        </div>
+        <div class="pick" data-v="0" style="flex:1 1 120px;text-align:center;padding:18px 10px;border:2px solid var(--line);border-radius:16px;background:var(--card-2);transition:.3s;cursor:pointer">
+          <div style="font-size:1.8rem;font-weight:900;direction:ltr">0</div>
+          <div class="small muted">تعادل</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn ghost" id="btnMax" style="padding:9px 18px;font-size:.88rem">دور الكمبيوتر → يختار الأكبر</button>
+        <button class="btn ghost" id="btnMin" style="padding:9px 18px;font-size:.88rem">دور اللاعب → يختار الأصغر</button>
+      </div>
+      <p id="pickOut" style="text-align:center;font-weight:800;margin-top:16px;min-height:28px;font-size:.95rem">
+        اضغط زر لتشوف مين بيختار إيه ولماذا.
+      </p>
+    </div>
+  </div>
+
+  <!-- العب -->
+  <div class="sec reveal" id="play">
+    <h2><span class="h-ico">🎮</span> العب ضد الكمبيوتر — دلوقتي</h2>
+    <p class="lead">نفس خوارزمية Minimax اللي في <code>ai.py</code>، منقولة لـ JavaScript عشان تجربها في المتصفح.
+       جرّب تكسبه… مستحيل. أفضل نتيجة ممكنة هي التعادل.</p>
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">لوحة اللعب</div>
+          <div class="ds">أنت X (أزرق) — الكمبيوتر O (بنفسجي)</div>
+        </div>
+        <div class="demo-tools">
+          <button class="tool-btn" id="newGame">لعبة جديدة</button>
+          <button class="tool-btn" id="hintBtn">اقترح نقلة</button>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="grid3x3" id="playGrid"></div>
+        <div class="board-side">
+          <div class="status-line" id="playStatus">دورك — اضغط على أي خانة</div>
+          <div class="kv"><span class="k">نقلك:</span><span class="v" id="statYou">0</span></div>
+          <div class="kv"><span class="k">نقل الكمبيوتر:</span><span class="v" id="statAI">0</span></div>
+          <div class="kv"><span class="k">الحالة:</span><span class="v" id="statState">playing</span></div>
+          <div class="tip" style="font-size:.84rem;margin-top:14px">
+            <b>جرّب ده:</b> خد النص (خانة 5) أول حاجة. لو لعبت صح بعد كده، هتتعادل.
+            أي غلطة واحدة → الكمبيوتر بيكسب.<br><br>
+            <b>لاحظ:</b> الكمبيوتر بيفتتح بنفس الخانة كل مرة، لأن <code>best_move</code>
+            بتاخد <b>أول</b> نقلة بأعلى تقييم — وده سلوك الكود الحقيقي نفسه، مش عشوائية.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- خريطة الملفات -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">📂</span> خريطة الملفات — اضغط للشرح الكامل</h2>
+    <div class="files">
+      <button class="fcard" data-go="board">
+        <div class="fi">1</div><b>board.py</b>
+        <span>اللوحة نفسها: تمثيلها، النقلات القانونية، كشف الفوز والتعادل، والطباعة.</span>
+        <span class="go">←</span>
+      </button>
+      <button class="fcard" data-go="ai">
+        <div class="fi">2</div><b>ai.py</b>
+        <span>عقل الكمبيوتر: Minimax بالتكرار الذاتي، واختيار أفضل نقلة.</span>
+        <span class="go">←</span>
+      </button>
+      <button class="fcard" data-go="game">
+        <div class="fi">3</div><b>game.py</b>
+        <span>مدير اللعبة: قراءة إدخال اللاعب، حلقة الأدوار، وإعلان النتيجة.</span>
+        <span class="go">←</span>
+      </button>
+    </div>
+    <div class="note" style="margin-top:16px"><b>الترتيب مهم:</b> board.py الأول (لأن ai.py و game.py
+       بيستوردوا منه)، بعدين ai.py، وأخيرًا game.py.</div>
+  </div>
+
+  <!-- الأدوار -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">👥</span> تقسيم الأدوار على 5 أفراد</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>الدور</th><th>الملف المسؤول عنه</th><th>لازم يشرح في الشفوي</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>قائد الفريق + التوثيق</td><td>التوثيق الكامل</td><td>الفكرة، الخوارزمية، التشغيل، دور كل عضو</td></tr>
+          <tr><td>2</td><td>منطق اللوحة</td><td><code>board.py</code></td><td>إزاي بنمثل اللوحة وكيف نكشف الفوز</td></tr>
+          <tr><td>3</td><td>الذكاء الاصطناعي</td><td><code>ai.py</code></td><td>Minimax وليه بيختار أكبر نتيجة</td></tr>
+          <tr><td>4</td><td>حلقة اللعبة</td><td><code>game.py</code></td><td>كيف يتبادل الدور بين اللاعب والكمبيوتر</td></tr>
+          <tr><td>5</td><td>العينات والبروفة النهائية</td><td><code>game.py</code></td><td>تجهيز أمثلة Input/Output + تجربة اللعبة قدام الجميع</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tip">الأسئلة الشفوية = <b>2 من 5 درجات</b> — أكبر جزء. كل واحد لازم يقرأ الملفات كلها،
+       مش ملفه بس. اعملوا بروفة قبل التسليم.</div>
+  </div>
+
+  <!-- الخطة -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🗺</span> خطة التنفيذ خطوة بخطوة</h2>
+    <div class="card">
+      <div class="flow-step" style="cursor:default"><div class="dot">1</div><div><div class="ft">اكتب <code>board.py</code></div><div class="fd">اختبره لوحده: طباعة لوحة، كشف فوز، كشف تعادل.</div></div></div>
+      <div class="flow-line"></div>
+      <div class="flow-step" style="cursor:default"><div class="dot">2</div><div><div class="ft">اكتب <code>ai.py</code></div><div class="fd">جرّبه على لوحة فيها نقلة فائزة — لازم يختارها فورًا.</div></div></div>
+      <div class="flow-line"></div>
+      <div class="flow-step" style="cursor:default"><div class="dot">3</div><div><div class="ft">اكتب <code>game.py</code></div><div class="fd">أول لعبة كاملة في الـ Terminal.</div></div></div>
+      <div class="flow-line"></div>
+      <div class="flow-step" style="cursor:default"><div class="dot">4</div><div><div class="ft">التوثيق</div><div class="fd">PDF أو DOCX: الفكرة، الخوارزمية، التصميم، التشغيل، العينات، الأدوار.</div></div></div>
+      <div class="flow-line"></div>
+      <div class="flow-step" style="cursor:default"><div class="dot">5</div><div><div class="ft">التسليم</div><div class="fd">ملف مضغوط واحد فيه الكود + التوثيق، بعد بروفة الشفوي.</div></div></div>
+    </div>
+  </div>
+
+  <!-- الدرجات -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">📊</span> التقييم — وإزاي نضمن كل درجة</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>المعيار</th><th>الدرجة</th><th>إزاي نضمنها؟</th></tr></thead>
+        <tbody>
+          <tr><td>تسليم في الموعد</td><td><b>1.0</b></td><td>نأكد الموعد من الدكتور ونحطه في الخطة</td></tr>
+          <tr><td>العمل شغّال فعلًا</td><td><b>1.5</b></td><td>لعبة كاملة قدام الجميع + مراجعة الكود سطر بسطر</td></tr>
+          <tr><td>توثيق واضح</td><td><b>0.5</b></td><td>نفس Checklist الخطوة 5</td></tr>
+          <tr><td>أسئلة شفوية فردية</td><td><b>2.0</b></td><td>كل عضو يفهم كل الكود + بروفة</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>أمانة أكاديمية:</b> مفيش نسخ من أي مكان. الكود مبني هنا سطر بسطر،
+       ومفيش أي مكتبة خارجية Python القياسية.</div>
+  </div>
+
+  <!-- المعجم -->
+  <div class="sec reveal" id="glossary">
+    <h2><span class="h-ico">A</span> معجم المصطلحات</h2>
+    <details><summary>State (الحالة)</summary><div class="d-body">شكل اللوحة في لحظة معينة: مين واقف فين. في الكود بتاعتنا الحالة = قائمة فيها 9 عناصر.</div></details>
+    <details><summary>Move (النقلة)</summary><div class="d-body">اختيار خانة فاضية. في الكود بنستخدم الأرقام 0–8 داخليًا، و1–9 للمستخدم.</div></details>
+    <details><summary>Legal move (نقلة قانونية)</summary><div class="d-body">أي خانة فاضية. مش مسموح تختار خانة فيها X أو O أصلًا.</div></details>
+    <details><summary>Terminal state (حالة نهائية)</summary><div class="d-body">اللعبة خلصت: فيه فائز أو تعادل. عندها بنوقف البحث ونرجّع النتيجة.</div></details>
+    <details><summary>Recursion (التكرار الذاتي)</summary><div class="d-body">الدالة تنادي نفسها. <code>minimax</code> بتنادي <code>minimax</code> جوه نفسها لكل نقلة — وده جوهر الخوارزمية.</div></details>
+    <details><summary>Minimax</summary><div class="d-body">"قلّل أقصى خسارة ممكنة". الكمبيوتر بيطلب أعلى قيمة، وبيعتبر إن اللاعب هيختار أقل قيمة.</div></details>
+    <details><summary>Heuristic vs Exact</summary><div class="d-body">إحنا بنستخدم بحث <b>كامل</b> (exact) مش تقديري، لأن شجرة X/O صغيرة — فالمستوى مثالي ومستحيل يُهزَم.</div></details>
+    <details><summary>Backtracking (الرجوع)</summary><div class="d-body">نحط علامة → نبحث → نشيل العلامة. السطر <code>board[move] = EMPTY</code> هو "الرجوع" ده.</div></details>
+  </div>
+
+  <div class="pagenav">
+    <button data-go="board"><span class="pn-l">التالي</span><span class="pn-t">board.py →</span></button>
+  </div>
+</section>
+
+<!-- ================= board.py ================= -->
+<section class="page" id="p-board">
+  <div class="phead">
+    <div class="phead-main">
+      <span class="pbadge">الملف الأول · الأساس</span>
+      <h1>board.py</h1>
+      <p>ده "قلب" المشروع. الملف ده مش بيعرف حاجة عن اللاعب ولا عن الكمبيوتر —
+         هو بس بيعرف <strong>اللوحة</strong>: شكلها، الخانات الفاضية، مين كسب، وهل خلصت ولا لأ.
+         كل الملفات التانية بتستورد منه.</p>
+      <div class="pstats">
+        <span class="pstat"><b>56</b> سطر</span>
+        <span class="pstat"><b>7</b> دوال</span>
+        <span class="pstat"><b>3</b> ثوابت</span>
+        <span class="pstat">مستوى: <b>سهل</b></span>
+      </div>
+    </div>
+    <div class="phead-art">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="6" y="6" width="108" height="108" rx="18" fill="none" stroke="var(--accent)" stroke-width="2.5" opacity=".35"/>
+        <line x1="42" y1="14" x2="42" y2="106" stroke="var(--accent)" stroke-width="2" opacity=".25"/>
+        <line x1="78" y1="14" x2="78" y2="106" stroke="var(--accent)" stroke-width="2" opacity=".25"/>
+        <line x1="14" y1="42" x2="106" y2="42" stroke="var(--accent)" stroke-width="2" opacity=".25"/>
+        <line x1="14" y1="78" x2="106" y2="78" stroke="var(--accent)" stroke-width="2" opacity=".25"/>
+        <text x="24" y="34" font-size="22" font-weight="900" fill="var(--accent)" text-anchor="middle">X</text>
+        <text x="96" y="70" font-size="22" font-weight="900" fill="var(--violet)" text-anchor="middle">O</text>
+        <text x="60" y="106" font-size="22" font-weight="900" fill="var(--teal)" text-anchor="middle">X</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- التمثيل -->
+  <div class="sec reveal" id="logic">
+    <h2><span class="h-ico">🧩</span> 1) إزاي بنمثّل اللوحة في الذاكرة؟</h2>
+    <div class="card">
+      <p>مفيش أي "رسم" للوحة في الذاكرة. اللوحة عبارة عن <strong>قائمة (list) فيها 9 عناصر</strong>،
+         كل عنصر فيه حرف واحد:</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0">
+        <code style="padding:8px 14px;font-size:.9rem">"X"</code>
+        <span class="muted small" style="align-self:center">= خانة اللاعب</span>
+        <code style="padding:8px 14px;font-size:.9rem">"O"</code>
+        <span class="muted small" style="align-self:center">= خانة الكمبيوتر</span>
+        <code style="padding:8px 14px;font-size:.9rem">" "</code>
+        <span class="muted small" style="align-self:center">= خانة فاضية (مسافة واحدة)</span>
+      </div>
+      <div class="note"><b>ليه " " مسافة ومش <code>""</code> فاضية؟</b> لأن المسافة <b>حرف موجود</b>،
+         فبتطلع في الطباعة كخانة فاضية، وفي نفس الوقت <code>board[a] != EMPTY</code> بتشتغل صح.
+         لو استخدمنا <code>None</code> أو <code>""</code> كانت الطباعة هتبوّظ شكل الجدول.</div>
+    </div>
+
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">🔢 الأرقام الداخلية vs أرقام المستخدم</div>
+          <div class="ds">بايثون يبدأ العد من 0 — إنت بتدخل من 1. الفرق ده مصدر أشهر غلطة في المشروع.</div>
+        </div>
+        <div class="demo-tools">
+          <button class="tool-btn on" id="idxBtn" data-mode="0">0 → 8 (داخلي)</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:center">
+        <div id="idxGrid" style="display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px"></div>
+        <div style="flex:1 1 240px;min-width:220px">
+          <p class="small" style="margin:0 0 8px" id="idxExplain">
+            دي الأرقام اللي الكود بيستخدمها جوه القائمة. أول عنصر رقمه 0، وآخر عنصر رقمه 8.
+          </p>
+          <div class="kv"><span class="k">الخانة الوسط:</span><span class="v" id="idxMid">board[4]</span></div>
+          <div class="kv"><span class="k">تحويل من إدخال اللاعب:</span><span class="v">move = int(text) - 1</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- خطوط الفوز -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🏁</span> 2) خطوط الفوز الثمانية</h2>
+    <p class="lead">في X/O ممكن تكسب بـ 8 طرق بس: 3 صفوف + 3 أعمدة + 2 قطر. مفيش تاسع.
+       عشان كده بنكتبهم في ثابت واحد اسمه <code>WIN_LINES</code> ونلف عليهم في حلقة واحدة.</p>
+
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">🎯 مستكشف خطوط الفوز</div>
+          <div class="ds">اضغط على أي خط من الثمانية وشوف الخانات بتاعته بتضيء.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+        <div id="winGrid" style="display:grid;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(3,70px);gap:6px"></div>
+        <div style="flex:1 1 280px;min-width:240px">
+          <div id="winBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+          <div id="winOut" style="margin-top:12px;padding:11px 14px;border-radius:11px;background:var(--card-2);
+               border:1px solid var(--line);font-size:.86rem;min-height:52px">
+            اختر خط فوز من اللي فوق.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- خريطة الدوال -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🗂</span> 3) خريطة الدوال — اضغط للانتقال للسطر</h2>
+    <div class="fnmap" data-fnmap="board">
+      <button class="fncard" data-range="16,18"><b>new_board()</b><span>تصنع لوحة جديدة فاضية (9 مسافات).</span></button>
+      <button class="fncard" data-range="21,23"><b>legal_moves()</b><span>ترجع أرقام الخانات الفاضية فقط.</span></button>
+      <button class="fncard" data-range="26,28"><b>make_move()</b><span>تحط علامة في خانة محددة.</span></button>
+      <button class="fncard" data-range="31,36"><b>winner()</b><span>تكشف الفائز أو ترجع None.</span></button>
+      <button class="fncard" data-range="39,41"><b>is_draw()</b><span>تعادل = مفيش فائز + مفيش خانات فاضية.</span></button>
+      <button class="fncard" data-range="44,46"><b>game_over()</b><span>هل اللعبة خلصت؟ (فوز أو تعادل)</span></button>
+      <button class="fncard" data-range="49,56"><b>print_board()</b><span>ترسم اللوحة في الـ Terminal.</span></button>
+    </div>
+  </div>
+
+  <!-- الكود -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⌨</span> 4) شرح الكود سطر بسطر</h2>
+    <p class="lead">اضغط على أي سطر في الكود. الشرح بيظهر جنبه فورًا: وظيفة السطر،
+       وكسر كل كلمة فيه، وتحذير من الأخطاء الشائعة. فيه كمان زر <b>شرح تلقائي</b> يمشي لوحده.</p>
+    <div class="coder" data-file="board" style="margin-top:14px"></div>
+  </div>
+
+  <!-- المعمل -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🧪</span> 5) معمل التجربة — جرّب الدوال بنفسك</h2>
+    <p class="lead">اضغط على الخانات وحط X و O. تحت هتشوف نفس اللي الدوال بترجعه بالظبط:
+       <code>winner()</code> و <code>legal_moves()</code> و <code>is_draw()</code>.</p>
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">لوحة تجريبية</div>
+          <div class="ds">الضغط يحط العلامة اللي في الزرار اللي تحت</div>
+        </div>
+        <div class="demo-tools">
+          <button class="tool-btn on" id="markX">حط X</button>
+          <button class="tool-btn" id="markO">حط O</button>
+          <button class="tool-btn" id="clearLab">تفريغ</button>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="grid3x3" id="labGrid"></div>
+        <div class="board-side">
+          <div class="status-line" id="labStatus">اللوحة فاضية — اللعبة مكملة</div>
+          <div class="kv"><span class="k">winner() →</span><span class="v" id="labWinner">None</span></div>
+          <div class="kv"><span class="k">is_draw() →</span><span class="v" id="labDraw">False</span></div>
+          <div class="kv"><span class="k">game_over() →</span><span class="v" id="labOver">False</span></div>
+          <div class="kv" style="align-items:flex-start"><span class="k">legal_moves() →</span><span class="v" id="labLegal" style="white-space:normal;line-height:1.7">[0, 1, 2, 3, 4, 5, 6, 7, 8]</span></div>
+          <div class="mini-actions">
+            <button class="tool-btn" data-preset="row">مثال: فوز بصف</button>
+            <button class="tool-btn" data-preset="diag">مثال: فوز بقطر</button>
+            <button class="tool-btn" data-preset="draw">مثال: تعادل</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tip"><b>لاحظ:</b> لما تحط X في صف كامل، <code>winner()</code> بترجع <code>"X"</code> فورًا
+       وبتظهر الخط أخضر. لكن <code>legal_moves()</code> لسه فيها خانات فاضية —
+       عشان كده <code>is_draw()</code> لازم تتأكد إن <b>مفيش فائز</b> الأول.</div>
+  </div>
+
+  <!-- أخطاء -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⚠</span> 6) أخطاء شائعة في الملف ده</h2>
+    <details><summary>الغلطة: استخدام <code>board[a] == board[b] == board[c]</code> من غير فحص EMPTY</summary>
+      <div class="d-body">لو الثلاث خانات فاضية، الشرط هيتحقق (لأن " " == " " == " ") وهتقول إن فيه فائز!
+        عشان كده السطر عنده شرط زيادة: <code>board[a] != EMPTY</code>. لو شلته، أي لوحة فاضية هتطلع "فايز".</div></details>
+    <details><summary>الغلطة: نسيان <code>return None</code> في آخر <code>winner()</code></summary>
+      <div class="d-body">الدالة هترجع <code>None</code> تلقائيًا لو خلصت من غير return، وده هيشتغل…
+        بس بيبقى مش واضح. الأفضل تكتبها صريحة عشان القارئ يعرف إن "مفيش فائز" قرار مقصود.</div></details>
+    <details><summary>الغلطة: <code>[EMPTY] * 9</code> مقابل <code>[EMPTY] * 8</code></summary>
+      <div class="d-body">لو الرقم غلط، اللوحة هتبقى 8 خانات و<code>board[8]</code> هيطلع IndexError
+        في <code>print_board</code>. اللوحة 3×3 = 9 خانات بالظبط.</div></details>
+    <details><summary>الغلطة: الظن إن <code>is_draw</code> معناها "اللوحة مليانة" بس</summary>
+      <div class="d-body">لو اللوحة مليانة وفيه فائز، دي مش تعادل — دي فوز. عشان كده الشرط
+        <code>winner(board) is None and not legal_moves(board)</code> — الاتنين لازم يتحققوا.</div></details>
+    <details><summary>الغلطة: تعديل اللوحة الأصلية في دوال المفروض "تقرأ بس"</summary>
+      <div class="d-body"><code>winner</code> و <code>legal_moves</code> و <code>is_draw</code> كلهم
+        <b>قراءة فقط</b>. لو حطيت جواهم <code>board[i] = ...</code> هتبوّظ حالة اللعبة من غير ما تحس.
+        التعديل مسموح في <code>make_move</code> بس.</div></details>
+  </div>
+
+  <!-- كويز -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">✎</span> 7) اختبر فهمك</h2>
+    <div class="quiz" data-quiz="board"></div>
+  </div>
+
+  <div class="pagenav">
+    <button data-go="home"><span class="pn-l">السابق</span><span class="pn-t">← الرئيسية</span></button>
+    <button data-go="ai"><span class="pn-l">التالي</span><span class="pn-t">ai.py →</span></button>
+  </div>
+</section>
+<!-- ================= ai.py ================= -->
+<section class="page" id="p-ai">
+  <div class="phead">
+    <div class="phead-main">
+      <span class="pbadge">الملف الثاني · العقل</span>
+      <h1>ai.py</h1>
+      <p>هنا الذكاء كله. الملف ده بيجاوب على سؤال واحد بس:
+         <strong>"أنا الكمبيوتر، وفي يدي اللوحة دي — أحط O فين؟"</strong>
+         عشان يجاوب، بيلعب اللعبة كلها في دماغه: كل الاحتمالات، لحد آخر نقلة.</p>
+      <div class="pstats">
+        <span class="pstat"><b>50</b> سطر</span>
+        <span class="pstat"><b>2</b> دالة</span>
+        <span class="pstat"><b>1</b> استيراد</span>
+        <span class="pstat">مستوى: <b>متوسط</b></span>
+      </div>
+    </div>
+    <div class="phead-art">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="20" r="11" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <circle cx="26" cy="62" r="10" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+        <circle cx="60" cy="62" r="10" fill="none" stroke="var(--violet)" stroke-width="2.5"/>
+        <circle cx="94" cy="62" r="10" fill="none" stroke="var(--teal)" stroke-width="2.5"/>
+        <circle cx="14" cy="100" r="7" fill="none" stroke="var(--muted-2)" stroke-width="2"/>
+        <circle cx="40" cy="100" r="7" fill="none" stroke="var(--muted-2)" stroke-width="2"/>
+        <circle cx="74" cy="100" r="7" fill="none" stroke="var(--muted-2)" stroke-width="2"/>
+        <circle cx="102" cy="100" r="7" fill="none" stroke="var(--muted-2)" stroke-width="2"/>
+        <g stroke="var(--accent)" stroke-width="1.8" opacity=".45" fill="none">
+          <path d="M56 30 L30 53"/><path d="M60 31 L60 52"/><path d="M64 30 L90 53"/>
+          <path d="M22 72 L16 93"/><path d="M29 71 L38 93"/>
+          <path d="M57 72 L74 93"/><path d="M64 72 L100 93"/>
+        </g>
+        <text x="60" y="24" font-size="10" font-weight="900" fill="var(--accent)" text-anchor="middle">max</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- الفكرة -->
+  <div class="sec reveal" id="minimax">
+    <h2><span class="h-ico">🌳</span> 1) شجرة اللعبة — الفكرة قبل الكود</h2>
+    <div class="card">
+      <p>تخيل اللوحة الحالية هي <strong>جذر شجرة</strong>. كل نقلة ممكنة هي <strong>فرع</strong>.
+         وبعد كل نقلة، فيه فروع تانية… وهكذا لحد ما اللعبة تخلص في <strong>ورقة</strong> (leaf)
+         فيها نتيجة: فوز للكمبيوتر، تعادل، أو فوز للاعب.</p>
+      <p>الخوارزمية بتمشي بالطريقة دي:</p>
+      <ul class="clean">
+        <li><strong>انزل لتحت</strong> (recursion): جرّب نقلة، كمّل اللعبة، شوف النتيجة.</li>
+        <li><strong>ارجع لفوق</strong> (backtracking): شيل النقلة، جرّب اللي بعدها.</li>
+        <li>لما كل الفروع ترجع قيمها: في دور الكمبيوتر خد <strong>الأكبر</strong>، وفي دور اللاعب خد <strong>الأصغر</strong>.</li>
+      </ul>
+      <div class="note"><b>النتيجة بالقيم:</b>
+        <code>+1</code> = الكمبيوتر كسب &nbsp;|&nbsp; <code>0</code> = تعادل &nbsp;|&nbsp; <code>−1</code> = اللاعب كسب.
+        كل القيم دي <b>من وجهة نظر الكمبيوتر</b> — مش من وجهة نظر اللاعب.</div>
+    </div>
+
+    <div class="grid2" style="margin-top:14px">
+      <div class="card hover">
+        <div class="box-title">🤖 لما يكون دور الكمبيوتر (max)</div>
+        <p class="small">بيختار الفرع اللي بيرجع <b>أكبر</b> رقم. لو فيه فرع بـ <code>+1</code>، هياخده فورًا —
+           حتى لو باقي الفروع وحشة. ده اللي بيخليه <b>يكسب لو يقدر</b>.</p>
+        <code style="display:block;padding:8px 12px;margin-top:8px">best = max(best, score)</code>
+      </div>
+      <div class="card hover">
+        <div class="box-title">🧑 لما يكون دور اللاعب (min)</div>
+        <p class="small">بيفترض إن اللاعب شاطر وهيلعب أحسن حاجة لنفسه — يعني <b>أصغر</b> رقم للكمبيوتر.
+           فبياخد الفرع اللي بيرجع <code>−1</code>. ده اللي بيخليه <b>يعرف إنه في خطر</b>.</p>
+        <code style="display:block;padding:8px 12px;margin-top:8px">best = min(best, score)</code>
+      </div>
+    </div>
+
+    <div class="tip"><b>ليه الاسم Minimax؟</b> لأن الكمبيوتر بيحاول <b>يقلل</b> أقصى خسارة ممكنة
+       (minimize the maximum loss). يعني "أنا مش هكسب دايمًا، بس مش هخسر أكتر من كده".</div>
+  </div>
+
+  <!-- خريطة الدوال -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🗂</span> 2) خريطة الدوال</h2>
+    <div class="fnmap" data-fnmap="ai">
+      <button class="fncard" data-range="6,36"><b>minimax(board, ai_turn)</b><span>بترجع درجة الحالة: +1 / 0 / −1. بتشتغل بالتكرار الذاتي.</span></button>
+      <button class="fncard" data-range="39,50"><b>best_move(board)</b><span>بتجرّب كل خانة فاضية بترتيب، وترجع أحسن خانة.</span></button>
+    </div>
+    <div class="note" style="margin-top:14px"><b>فرق مهم:</b> <code>minimax</code> بترجع <b>رقم</b> (درجة).
+       <code>best_move</code> بترجع <b>رقم الخانة</b>. الأولى بتقيّم، والتانية بتقرر.</div>
+  </div>
+
+  <!-- الكود -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⌨</span> 3) شرح الكود سطر بسطر</h2>
+    <p class="lead">السطور 21–36 هي جوهر الخوارزمية. ركّز على الثلاثي:
+       <code>board[move] = AI</code> ← <code>score = minimax(...)</code> ← <code>board[move] = EMPTY</code>.</p>
+    <div class="coder" data-file="ai" style="margin-top:14px"></div>
+  </div>
+
+  <!-- المستكشف -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🔬</span> 4) مستكشف Minimax — شوف الأرقام بنفسك</h2>
+    <p class="lead">اضبط أي وضع على اللوحة (كل ضغطة بتغيّر الخانة: فاضي ← X ← O)، اختار دور مين،
+       واضغط "احسب". هتشوف درجة كل خانة فاضية، والشجرة اللي الخوارزمية بتمشي فيها.</p>
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">لوحة التحليل</div>
+          <div class="ds">اضغط على الخانة عشان تغيّر محتواها</div>
+        </div>
+        <div class="demo-tools">
+          <button class="tool-btn" id="aiTurnBtn" data-turn="ai">الدور: الكمبيوتر (max)</button>
+          <button class="tool-btn" id="aiCalc">⚡ احسب الدرجات</button>
+          <button class="tool-btn" id="aiReset">تفريغ</button>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="grid3x3" id="aiGrid"></div>
+        <div class="board-side">
+          <div class="status-line" id="aiStatus">اضبط الوضع واضغط "احسب الدرجات"</div>
+          <div id="aiList" class="small" style="line-height:2"></div>
+        </div>
+      </div>
+      <div id="treeBox" style="margin-top:18px;display:none">
+        <div class="box-title" style="font-size:.92rem">🌳 شجرة القرار (مستوى واحد)</div>
+        <div style="overflow-x:auto;padding:6px 0" id="treeSvgWrap"></div>
+        <p class="small muted" id="treeNote" style="margin:6px 0 0"></p>
+      </div>
+    </div>
+
+    <div class="note"><b>جرّب الحالة دي:</b> حط <code>O</code> في 0 و1، و<code>X</code> في 3 و4،
+       والدور للكمبيوتر. الخانة 2 بترجع <code>+1</code> (فوز فوري) والخانات التانية أقل —
+       فالكمبيوتر هياخد 2 — لأن +1 أكبر من أي نتيجة تانية.</div>
+  </div>
+
+  <!-- أخطاء -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⚠</span> 5) أخطاء شائعة في الملف ده</h2>
+    <details><summary>الغلطة القاتلة: نسيان <code>board[move] = EMPTY</code> بعد البحث</summary>
+      <div class="d-body">دي أشهر غلطة في أي كود backtracking. لو نسيتها، اللوحة بتفضل مليانة
+        بالعلامات الوهمية، وكل البحث بعد كده بيبقى على لوحة غلط — والكمبيوتر يلعب عشوائي تمامًا.
+        السطر ده معناه: "امسح اللي جربته، رجّع اللوحة زي ما كانت".</div></details>
+    <details><summary>الغلطة: <code>best = 0</code> بدل <code>best = -2</code></summary>
+      <div class="d-body">لو بدأت بـ 0 في دور الكمبيوتر، أي فرع بـ <code>−1</code> مش هيتسجل،
+        وممكن ترجع 0 غلط. لازم تبدأ بقيمة أصغر من أي قيمة ممكنة: <code>−2</code>.
+        والعكس في دور اللاعب: <code>+2</code>.</div></details>
+    <details><summary>الغلطة: عكس <code>ai_turn</code> في النداء التكراري</summary>
+      <div class="d-body">لازم <code>minimax(board, False)</code> جوه دور الكمبيوتر،
+        و<code>minimax(board, True)</code> جوه دور اللاعب. لو نسيت القلب، الخوارزمية هتفضل
+        تفكر إن الدور لسه للكمبيوتر وتختار غلط.</div></details>
+    <details><summary>الغلطة: فحص الفوز بعد ما تحط العلامة؟ (ترتيب مهم)</summary>
+      <div class="d-body">الترتيب في <code>minimax</code>: افحص الحالة <b>الأول</b> (فوز/تعادل)، وبعدين
+        لو مفيش، جرّب النقلات. لو عكست، هتضيع دور كامل في البحث من غير داعي.</div></details>
+    <details><summary>الغلطة: الخوف من بطء البحث</summary>
+      <div class="d-body">شجرة X/O كلها ~550 ألف حالة كحد أقصى، وبايثون بتخلصها في أقل من ثانية.
+        مفيش داعي لـ Alpha-Beta هنا — وده مقصود في المشروع عشان الكود يفضل مفهوم.</div></details>
+  </div>
+
+  <!-- كويز -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">✎</span> 6) اختبر فهمك</h2>
+    <div class="quiz" data-quiz="ai"></div>
+  </div>
+
+  <div class="pagenav">
+    <button data-go="board"><span class="pn-l">السابق</span><span class="pn-t">← board.py</span></button>
+    <button data-go="game"><span class="pn-l">التالي</span><span class="pn-t">game.py →</span></button>
+  </div>
+</section>
+<!-- ================= game.py ================= -->
+<section class="page" id="p-game">
+  <div class="phead">
+    <div class="phead-main">
+      <span class="pbadge">الملف الثالث · المدير</span>
+      <h1>game.py</h1>
+      <p>الملف ده مش بيلعب ولا بيفكر — هو <strong>المدير</strong>. بيطبع اللوحة، بيقرأ إدخالك،
+         بيتأكد إنه سليم، بينادي على الكمبيوتر، وبيقلب الأدوار. كل المنطق موجود في الملفين التانيين،
+         وهنا بس بنوصلهم ببعض.</p>
+      <div class="pstats">
+        <span class="pstat"><b>53</b> سطر</span>
+        <span class="pstat"><b>2</b> دالة</span>
+        <span class="pstat"><b>1</b> حلقة while</span>
+        <span class="pstat">مستوى: <b>سهل–متوسط</b></span>
+      </div>
+    </div>
+    <div class="phead-art">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="10" y="12" width="100" height="96" rx="12" fill="none" stroke="var(--accent)" stroke-width="2.4" opacity=".5"/>
+        <line x1="10" y1="32" x2="110" y2="32" stroke="var(--accent)" stroke-width="2" opacity=".35"/>
+        <circle cx="21" cy="22" r="3.2" fill="#ff5f57"/><circle cx="32" cy="22" r="3.2" fill="#febc2e"/><circle cx="43" cy="22" r="3.2" fill="#28c840"/>
+        <text x="18" y="55" font-size="9" font-family="monospace" fill="var(--muted)">&gt; 5</text>
+        <text x="18" y="72" font-size="9" font-family="monospace" fill="var(--accent)">X | 5 | O</text>
+        <text x="18" y="89" font-size="9" font-family="monospace" fill="var(--teal)">Your turn</text>
+        <rect x="70" y="80" width="26" height="16" rx="4" fill="var(--accent)" opacity=".18"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- الحلقة -->
+  <div class="sec reveal" id="loop">
+    <h2><span class="h-ico">↻</span> 1) حلقة اللعبة — العمود الفقري</h2>
+    <div class="card">
+      <p>كل اللعبة عبارة عن <code>while</code> واحدة. شرطها: <strong>طالما اللعبة مش خلصت</strong>.
+         جواها بنعمل 4 حاجات بالترتيب:</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:16px 0">
+        <div class="card" style="padding:14px;text-align:center;background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 25%,var(--line))">
+          <div style="font-size:1.4rem;font-weight:900;color:var(--accent)">1</div>
+          <div class="small"><b>مين عليه الدور؟</b><br>if turn == PLAYER</div>
+        </div>
+        <div class="card" style="padding:14px;text-align:center;background:var(--teal-soft);border-color:color-mix(in srgb,var(--teal) 25%,var(--line))">
+          <div style="font-size:1.4rem;font-weight:900;color:var(--teal)">2</div>
+          <div class="small"><b>خد النقلة</b><br>input أو best_move</div>
+        </div>
+        <div class="card" style="padding:14px;text-align:center;background:var(--violet-soft);border-color:color-mix(in srgb,var(--violet) 25%,var(--line))">
+          <div style="font-size:1.4rem;font-weight:900;color:var(--violet)">3</div>
+          <div class="small"><b>حدّث + اطبع</b><br>board[move] = mark</div>
+        </div>
+        <div class="card" style="padding:14px;text-align:center;background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 25%,var(--line))">
+          <div style="font-size:1.4rem;font-weight:900;color:var(--amber)">4</div>
+          <div class="small"><b>اقلب الدور</b><br>turn = AI if … else PLAYER</div>
+        </div>
+      </div>
+      <div class="note"><b>ليه <code>while not game_over(board)</code> وليس <code>while True</code>؟</b>
+        لأن إحنا مش عايزين نخرج بـ <code>break</code> من جوه. الشرط نفسه هو اللي بيوقف اللعبة —
+        وده أوضح وأسهل في القراءة والتتبع.</div>
+    </div>
+
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">🔄 محاكي تبديل الأدوار</div>
+          <div class="ds">اضغط "نقلة" وشوف الحلقة بتلف إزاي — نقلة ليك، نقلة للكمبيوتر.</div>
+        </div>
+        <div class="demo-tools">
+          <button class="tool-btn" id="turnStep">نقلة →</button>
+          <button class="tool-btn" id="turnReset">من الأول</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0 16px">
+        <div id="pillYou" style="flex:1 1 130px;text-align:center;padding:14px;border-radius:14px;
+             border:2px solid var(--accent);background:var(--accent-soft);transition:.35s">
+          <div style="font-size:1.5rem;font-weight:900;color:var(--accent)">X</div>
+          <div class="small">أنت (PLAYER)</div>
+        </div>
+        <div style="font-size:1.3rem;color:var(--muted-2)">⇄</div>
+        <div id="pillAI" style="flex:1 1 130px;text-align:center;padding:14px;border-radius:14px;
+             border:2px solid var(--line);background:var(--card-2);transition:.35s;opacity:.45">
+          <div style="font-size:1.5rem;font-weight:900;color:var(--violet)">O</div>
+          <div class="small">الكمبيوتر (AI)</div>
+        </div>
+      </div>
+      <div class="term">
+        <div class="term-head"><div class="tl-dots"><i></i><i></i><i></i></div><div class="tt">turn trace</div></div>
+        <div class="term-body" id="turnTrace" style="min-height:120px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- خريطة الدوال -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🗂</span> 2) خريطة الدوال</h2>
+    <div class="fnmap" data-fnmap="game">
+      <button class="fncard" data-range="8,19"><b>get_player_move(board)</b><span>حلقة إدخال: تقرأ، تتحقق، وتعيد رقم الخانة الداخلي.</span></button>
+      <button class="fncard" data-range="22,49"><b>main()</b><span>كل اللعبة: البداية، الحلقة، والنتيجة.</span></button>
+      <button class="fncard" data-range="52,53"><b>if __name__ == "__main__"</b><span>بيشغّل اللعبة بس لما تفتح الملف مباشرة.</span></button>
+    </div>
+  </div>
+
+  <!-- الكود -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⌨</span> 3) شرح الكود سطر بسطر</h2>
+    <div class="coder" data-file="game" style="margin-top:14px"></div>
+  </div>
+
+  <!-- معمل الإدخال -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⌨</span> 4) معمل التحقق من الإدخال</h2>
+    <p class="lead">أهم جزء في الملف ده هو حماية البرنامج من إدخال غلط. جرّب بنفسك:
+       اكتب <code>abc</code> أو <code>0</code> أو <code>12</code> أو رقم خانة مشغولة، وشوف الرد.</p>
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">محاكي <code>get_player_move</code></div>
+          <div class="ds">الخانات المشغولة في اللوحة دي: 1 و 5 (X) — الباقي فاضي</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+        <div class="term" style="flex:1 1 320px">
+          <div class="term-head"><div class="tl-dots"><i></i><i></i><i></i></div><div class="tt">python game.py</div></div>
+          <div class="term-body" id="inputTerm" style="min-height:150px"></div>
+        </div>
+        <div style="flex:1 1 240px;min-width:220px">
+          <div style="display:flex;gap:7px">
+            <input id="inputBox" placeholder="اكتب رقم من 1 لـ 9" style="flex:1;padding:10px 14px;border-radius:11px;
+              border:1px solid var(--line);background:var(--card-2);color:var(--ink);font:inherit;font-size:.9rem;direction:ltr">
+            <button class="tool-btn" id="inputSend" style="padding:0 16px">Enter</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+            <button class="tool-btn" data-try="abc">abc</button>
+            <button class="tool-btn" data-try="0">0</button>
+            <button class="tool-btn" data-try="12">12</button>
+            <button class="tool-btn" data-try="1">1 (مشغولة)</button>
+            <button class="tool-btn" data-try=" 3 "> 3 (بمسافات)</button>
+            <button class="tool-btn" data-try="7">7 (فاضية)</button>
+          </div>
+          <div class="tip" style="font-size:.83rem;margin-top:12px">
+            <b>لاحظ:</b> الحلقة <code>while True</code> مش بتخرج غير بـ <code>return</code>
+            لما الإدخال يبقى سليم. أي إدخال غلط → رسالة + <code>continue</code> → تسأل تاني.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- المحاكي -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">🖥</span> 5) محاكي اللعبة الكاملة</h2>
+    <p class="lead">دي لعبة حقيقية مسجّلة من الـ Terminal. اضغط "شغّل" وشوف السطور بتتكتب واحدة واحدة —
+       بالظبط زي ما هتشوفها وقت التشغيل.</p>
+    <div class="demo" style="margin-top:14px">
+      <div class="demo-head">
+        <div>
+          <div class="dt">Terminal Replay</div>
+          <div class="ds">أنت X — الكمبيوتر O — كل النقلات بـ Minimax</div>
+        </div>
+        <div class="demo-tools">
+          <button class="tool-btn" id="replayBtn">▶ شغّل</button>
+          <button class="tool-btn" id="replayReset">تفريغ</button>
+        </div>
+      </div>
+      <div class="term">
+        <div class="term-head"><div class="tl-dots"><i></i><i></i><i></i></div><div class="tt">C:\project&gt; python game.py</div></div>
+        <div class="term-body" id="replayTerm" style="min-height:300px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- أخطاء -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">⚠</span> 6) أخطاء شائعة في الملف ده</h2>
+    <details><summary>الغلطة: <code>input()</code> من غير <code>int()</code></summary>
+      <div class="d-body"><code>input()</code> دايمًا بترجع <b>نص</b> (string). لو حولت مباشرة
+        بـ <code>int(text)</code> من غير فحص، وأنا كتبت "abc" → البرنامج بيقف بـ
+        <code>ValueError</code>. عشان كده بنفحص <code>text.isdigit()</code> الأول.</div></details>
+    <details><summary>الغلطة: نسيان <code>- 1</code> عند التحويل</summary>
+      <div class="d-body">المستخدم بيدخل 1–9، والقائمة بتفهم 0–8. لو نسيت <code>-1</code>،
+        أول خانة (رقم 1) هتتحط في <code>board[1]</code> — كل اللوحة بتتزحزح خانة،
+        والخانة 9 هتطلع <code>IndexError</code>.</div></details>
+    <details><summary>الغلطة: فحص "الخانة فاضية" بعد ما تحط العلامة</summary>
+      <div class="d-body">لازم تتحقق الأول (<code>if move not in legal_moves(board)</code>)،
+        وبعد كده تحط العلامة. لو عكست، أي خانة هتبقى "مشغولة" لأنك لسه حاطط فيها.</div></details>
+    <details><summary>الغلطة: عدم قلب الدور</summary>
+      <div class="d-body">لو نسيت سطر <code>turn = AI if turn == PLAYER else PLAYER</code>،
+        اللاعب هيفضل يلعب لوحده للأبد والكمبيوتر مش هيلعب خالص.</div></details>
+    <details><summary>الغلطة: طباعة النتيجة جوه الحلقة</summary>
+      <div class="d-body">لو حطيت فحص النتيجة جوه الـ while، هتتطبع كل لفة.
+        الصح: الحلقة تخلص، وبعدين نطبع النتيجة <b>مرة واحدة</b>.</div></details>
+    <details><summary>الغلطة: استدعاء <code>main()</code> من غير شرط <code>__main__</code></summary>
+      <div class="d-body">لو كتبت <code>main()</code> في آخر الملف على طول، أي ملف تاني
+        بيعمل <code>import game</code> هيشغّل اللعبة فورًا! الشرط بيمنع ده.</div></details>
+  </div>
+
+  <!-- كويز -->
+  <div class="sec reveal">
+    <h2><span class="h-ico">✎</span> 7) اختبر فهمك</h2>
+    <div class="quiz" data-quiz="game"></div>
+  </div>
+
+  <div class="pagenav">
+    <button data-go="ai"><span class="pn-l">السابق</span><span class="pn-t">← ai.py</span></button>
+    <button data-go="home"><span class="pn-l">خلصت</span><span class="pn-t">الرئيسية ↺</span></button>
+  </div>
+</section>
+
+
+<footer class="credit">
+  <div class="credit-badge">ENG</div>
+  <div class="credit-main">
+    <div class="credit-name">Anas Hamdy</div>
+    <div class="credit-sub">إعداد وتطوير هذا الدليل التفاعلي — توثيق مشروع لعبة X/O بالذكاء الاصطناعي</div>
+  </div>
+  <span class="credit-tag">وثيقة من إعداد ENG: Anas Hamdy</span>
+</footer>
+
+</div>
+</main>
+
+<button id="top" title="أعلى">↑</button>
+<div id="toast"></div>
+
+<script>
+/* ================== أدوات عامة ================== */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ================== التنقل بين الصفحات ================== */
+const PAGES = ['home','board','ai','game'];
+function go(id, jump){
+  if(!PAGES.includes(id)) return;
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  const el = document.getElementById('p-'+id);
+  if(el) el.classList.add('active');
+  $$('.nav-item').forEach(n=>n.classList.toggle('on', n.dataset.go===id && !n.dataset.jump));
+  history.replaceState(null,'','#'+id);
+  window.scrollTo({top:0,behavior:'instant'});
+  document.body.classList.remove('nav-open');
+  $('#side').classList.remove('open');
+  $('#backdrop').classList.remove('show');
+  requestAnimationFrame(()=>{
+    observeReveals();
+    if(jump){
+      setTimeout(()=>{
+        const t = document.getElementById(jump);
+        if(t) t.scrollIntoView({behavior:'smooth',block:'start'});
+      },220);
+    }
+  });
+}
+document.addEventListener('click', e=>{
+  const g = e.target.closest('[data-go]');
+  if(g){ go(g.dataset.go, g.dataset.jump); return; }
+  const sc = e.target.closest('[data-scroll]');
+  if(sc){ const t=document.getElementById(sc.dataset.scroll); if(t) t.scrollIntoView({behavior:'smooth',block:'center'}); }
+});
+
+/* ================== الشريط الجانبي للموبايل ================== */
+$('#menuBtn').onclick = ()=>{
+  $('#side').classList.toggle('open');
+  $('#backdrop').classList.toggle('show');
+};
+$('#backdrop').onclick = ()=>{
+  $('#side').classList.remove('open');
+  $('#backdrop').classList.remove('show');
+};
+
+/* ================== الوضع الليلي ================== */
+const themeBtn = $('#themeBtn');
+themeBtn.onclick = ()=>{
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  themeBtn.textContent = next === 'light' ? '🌙' : '☀️';
+  try{ localStorage.setItem('xo-theme', next); }catch(e){}
+};
+try{
+  const saved = localStorage.getItem('xo-theme');
+  if(saved){ document.documentElement.dataset.theme = saved; themeBtn.textContent = saved==='light'?'🌙':'☀️'; }
+}catch(e){}
+
+$('#printBtn').onclick = ()=>window.print();
+
+/* ================== شريط التقدم + زر أعلى ================== */
+const bar = $('#bar i'), topBtn = $('#top');
+addEventListener('scroll', ()=>{
+  const h = document.documentElement.scrollHeight - innerHeight;
+  bar.style.width = (h>0 ? (scrollY/h)*100 : 0) + '%';
+  topBtn.classList.toggle('show', scrollY > 400);
+}, {passive:true});
+topBtn.onclick = ()=>window.scrollTo({top:0,behavior:'smooth'});
+
+/* ================== ظهور تدريجي ================== */
+let io;
+function observeReveals(){
+  if(!io){
+    io = new IntersectionObserver(es=>{
+      es.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, {threshold:.08, rootMargin:'0px 0px -40px 0px'});
+  }
+  $$('.page.active .reveal:not(.in)').forEach(el=>io.observe(el));
+}
+observeReveals();
+
+/* ================== عدّادات ================== */
+function animateCount(el){
+  const target = +el.dataset.count;
+  if(!target){ el.textContent = '0'; return; }
+  let start = null;
+  const dur = 1200;
+  function step(ts){
+    if(!start) start = ts;
+    const p = Math.min((ts-start)/dur, 1);
+    el.textContent = Math.round(target * (1-Math.pow(1-p,3)));
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+const cio = new IntersectionObserver(es=>{
+  es.forEach(en=>{ if(en.isIntersecting){ animateCount(en.target); cio.unobserve(en.target); } });
+},{threshold:.4});
+$$('[data-count]').forEach(el=>cio.observe(el));
+
+/* ================== توست ================== */
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+/* ================== تدفق الصفحة الرئيسية ================== */
+$$('#flowHome .flow-step').forEach(st=>{
+  st.onclick = ()=>{
+    $$('#flowHome .flow-step').forEach(s=>s.classList.remove('on'));
+    st.classList.add('on');
+    $('#flowText').textContent = st.dataset.fd;
+  };
+});
+
+/* ================== تجربة max/min ================== */
+let pickMode = null;
+function renderPick(){
+  const picks = $$('#pickDemo .pick');
+  if(!pickMode) return;
+  const vals = picks.map(p=>+p.dataset.v);
+  const target = pickMode==='max' ? Math.max(...vals) : Math.min(...vals);
+  picks.forEach(p=>{
+    const v = +p.dataset.v;
+    p.style.borderColor = v===target ? (pickMode==='max'?'var(--good)':'var(--bad)') : 'var(--line)';
+    p.style.background = v===target ? (pickMode==='max'?'var(--good-soft)':'var(--bad-soft)') : 'var(--card-2)';
+    p.style.transform = v===target ? 'translateY(-6px) scale(1.04)' : 'none';
+    p.style.boxShadow = v===target ? 'var(--shadow)' : 'none';
+  });
+  $('#pickOut').innerHTML = pickMode==='max'
+    ? 'دور الكمبيوتر: بيختار <span style="color:var(--good)">+1</span> — أكبر قيمة. أي حاجة أقل معناها إنه راضي بخسارة أو تعادل.'
+    : 'دور اللاعب: بيفترض إنه هيختار <span style="color:var(--bad)">−1</span> — أصغر قيمة في نظر الكمبيوتر، يعني أسوأ نتيجة ليه.';
+}
+$('#btnMax').onclick = ()=>{ pickMode='max'; renderPick(); };
+$('#btnMin').onclick = ()=>{ pickMode='min'; renderPick(); };
+
+/* ================== محرك Minimax للعب ================== */
+const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function winnerOf(b){
+  for(const [a,c,d] of WINS) if(b[a] && b[a]===b[c] && b[a]===b[d]) return b[a];
+  return null;
+}
+function winLine(b){
+  for(const l of WINS) if(b[l[0]] && b[l[0]]===b[l[1]] && b[l[0]]===b[l[2]]) return l;
+  return null;
+}
+function full(b){ return b.every(c=>c); }
+
+function mm(b, aiTurn, alpha, beta, depth){
+  const w = winnerOf(b);
+  if(w === 'O') return 1;      // نفس قيم ai.py بالظبط
+  if(w === 'X') return -1;
+  if(full(b)) return 0;
+  const moves = b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(aiTurn){
+    let best = -Infinity;
+    for(const m of moves){
+      b[m]='O';
+      best = Math.max(best, mm(b,false,alpha,beta,depth+1));
+      b[m]=null;
+      alpha = Math.max(alpha,best);
+      if(beta<=alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for(const m of moves){
+      b[m]='X';
+      best = Math.min(best, mm(b,true,alpha,beta,depth+1));
+      b[m]=null;
+      beta = Math.min(beta,best);
+      if(beta<=alpha) break;
+    }
+    return best;
+  }
+}
+function aiPick(b){
+  const moves = b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(!moves.length) return null;
+  let best=-Infinity, pick=moves[0];
+  for(const m of moves){
+    b[m]='O';
+    const s = mm(b,false,-Infinity,Infinity,0);
+    b[m]=null;
+    if(s>best){ best=s; pick=m; }
+  }
+  return pick;
+}
+
+/* ================== لعبة الصفحة الرئيسية ================== */
+let pg = Array(9).fill(null), pOver=false, pBusy=false, pMoves={X:0,O:0};
+function drawPlay(){
+  const g = $('#playGrid');
+  g.innerHTML='';
+  pg.forEach((v,i)=>{
+    const c = document.createElement('button');
+    c.className = 'cell' + (v? ' '+v.toLowerCase() : '');
+    c.textContent = v || '';
+    c.disabled = !!v || pOver || pBusy;
+    c.innerHTML = v || `<span class="hint">${i+1}</span>`;
+    c.onclick = ()=>humanMove(i);
+    g.appendChild(c);
+  });
+}
+function humanMove(i){
+  if(pOver || pg[i] || pBusy) return;
+  pg[i]='X'; pMoves.X++; drawPlay(); flash(i);
+  const w = winnerOf(pg);
+  if(w || full(pg)) return endPlay(w);
+  pBusy = true;
+  $('#playStatus').textContent = 'الكمبيوتر بيفكر…';
+  setTimeout(()=>{
+    const m = aiPick(pg);
+    if(m!=null){ pg[m]='O'; pMoves.O++; }
+    pBusy=false; drawPlay(); if(m!=null) flash(m);
+    const w2 = winnerOf(pg);
+    if(w2 || full(pg)) return endPlay(w2);
+    $('#playStatus').textContent = 'دورك — اضغط على أي خانة';
+    updateStats();
+  }, 380);
+  updateStats();
+}
+function flash(i){
+  const c = $('#playGrid').children[i];
+  if(c){ c.classList.add('pop'); setTimeout(()=>c.classList.remove('pop'),420); }
+}
+function endPlay(w){
+  pOver = true;
+  const line = winLine(pg);
+  if(line) line.forEach(i=>$('#playGrid').children[i]?.classList.add('win'));
+  const st = $('#playStatus');
+  st.classList.remove('win','draw');
+  if(w==='X'){ st.textContent='كسبت! 🎉 (ده نادر جدًا — غالبًا الكمبيوتر لعب ناقص)'; st.classList.add('win'); }
+  else if(w==='O'){ st.textContent='الكمبيوتر كسب 🤖 — Minimax شغال صح'; st.classList.add('draw'); }
+  else { st.textContent='تعادل — أفضل نتيجة ممكنة ضد Minimax 👏'; st.classList.add('draw'); }
+  updateStats();
+  $$('#playGrid .cell').forEach(c=>c.disabled=true);
+}
+function updateStats(){
+  $('#statYou').textContent = pMoves.X;
+  $('#statAI').textContent = pMoves.O;
+  $('#statState').textContent = pOver ? (winnerOf(pg)? 'won':'draw') : 'playing';
+}
+$('#newGame').onclick = ()=>{
+  pg = Array(9).fill(null); pOver=false; pBusy=false; pMoves={X:0,O:0};
+  $('#playStatus').className='status-line';
+  $('#playStatus').textContent='دورك — اضغط على أي خانة';
+  drawPlay(); updateStats();
+};
+$('#hintBtn').onclick = ()=>{
+  if(pOver||pBusy) return;
+  const tmp = pg.slice(); 
+  // أفضل نقلة للاعب: نقلل قيمة الكمبيوتر
+  let best=Infinity, pick=null;
+  tmp.forEach((v,i)=>{
+    if(v) return;
+    tmp[i]='X';
+    const s = mm(tmp,true,-Infinity,Infinity,0);
+    tmp[i]=null;
+    if(s<best){ best=s; pick=i; }
+  });
+  if(pick!=null){
+    toast('أفضل نقلة ليك: خانة ' + (pick+1));
+    $('#playGrid').children[pick]?.classList.add('pop');
+    setTimeout(()=>$('#playGrid').children[pick]?.classList.remove('pop'),600);
+  }
+};
+drawPlay(); updateStats();
+
+/* ================== فتح الصفحة من الـ hash ================== */
+(function(){
+  const h = location.hash.replace('#','');
+  if(PAGES.includes(h)) go(h);
+})();
+addEventListener('hashchange', ()=>{
+  const h = location.hash.replace('#','');
+  const el = document.getElementById('p-'+h);
+  if(PAGES.includes(h) && el && !el.classList.contains('active')) go(h);
+});
+</script>
+
+<script>
+/* ============================================================
+   بيانات الكود + الشرح سطر بسطر
+   t = شرح السطر | k = كسر الكلمات | w = تحذير/ملاحظة مهمة
+   ============================================================ */
+const FILES = {
+
+/* ---------------------------- board.py ---------------------------- */
+board: {
+  name: 'board.py',
+  code: String.raw`"""Tic Tac Toe board: state, legal moves, winner and draw."""
+
+# اللوحة قائمة من 9 خانات: "X" للاعب، "O" للكمبيوتر، " " لخانة فاضية
+EMPTY = " "
+PLAYER = "X"
+AI = "O"
+
+# خطوط الفوز الثمانية: 3 صفوف + 3 أعمدة + 2 قطريين
+WIN_LINES = (
+    (0, 1, 2), (3, 4, 5), (6, 7, 8),
+    (0, 3, 6), (1, 4, 7), (2, 5, 8),
+    (0, 4, 8), (2, 4, 6),
+)
+
+
+def new_board():
+    """لوحة جديدة: 9 خانات فاضية."""
+    return [EMPTY] * 9
+
+
+def legal_moves(board):
+    """أرقام الخانات الفاضية (من 0 إلى 8)."""
+    return [i for i in range(9) if board[i] == EMPTY]
+
+
+def make_move(board, index, mark):
+    """وضع علامة في خانة فاضية."""
+    board[index] = mark
+
+
+def winner(board):
+    """يرجع "X" أو "O" أو None لو مفيش فائز."""
+    for a, b, c in WIN_LINES:
+        if board[a] != EMPTY and board[a] == board[b] == board[c]:
+            return board[a]
+    return None
+
+
+def is_draw(board):
+    """تعادل: مفيش فائز وكل الخانات اتلعبت."""
+    return winner(board) is None and not legal_moves(board)
+
+
+def game_over(board):
+    """اللعبة خلصت: فيه فائز أو تعادل."""
+    return winner(board) is not None or is_draw(board)
+
+
+def print_board(board):
+    """طباعة اللوحة في الـ Terminal."""
+    print()
+    for row in range(3):
+        print(" " + " | ".join(board[row * 3:row * 3 + 3]) + " ")
+        if row < 2:
+            print("-----------")
+    print()`,
+  notes: {
+    1:{t:'ده أول سطر في الملف: <b>docstring</b> — نص توضيحي بين 3 علامات تنصيص، بيوصف وظيفة الملف كله. بايثون بتتجاهله وقت التشغيل لكن أدوات التوثيق بتقرأه.',
+       k:[['"""…"""','docstring: نص بين ثلاث علامات تنصيص (مش تعليق)']],
+       w:'لو شلته الكود هيشتغل عادي — بس بتخسر التوثيق اللي بيظهر في help().'},
+    2:{t:'سطر فاضي. بايثون بتتجاهله تمامًا — موجود للقراءة بس، عشان تفصل بين الأجزاء.'},
+    3:{t:'تعليق بيشرح فكرة اللوحة. أي حاجة بعد علامة <b>#</b> بايثون بتتجاهلها بالكامل.',
+       k:[['#','بداية تعليق — الباقي مش كود']]},
+    4:{t:'بنعرّف ثابت اسمه <b>EMPTY</b> وقيمته مسافة واحدة. ده الحرف اللي بيعني "خانة فاضية". استخدمنا ثابت بدل ما نكتب " " في كل مكان، عشان لو غيّرنا القيمة نغيّرها في سطر واحد بس.',
+       k:[['EMPTY','اسم الثابت — الحروف الكبيرة عُرف إنها ثابت'],['=','إسناد: خزّن القيمة دي'],['" "','نص فيه مسافة واحدة']],
+       w:'لو كتبت <code>""</code> من غير مسافة، الطباعة هتبقى ملخبطة وهتفقد شكل الجدول.'},
+    5:{t:'ثابت بيمثّل اللاعب البشري. باقي الكود بيستخدم <code>PLAYER</code> مش الحرف "X" مباشرة — ده يخلي تغيير الرمز (لو حبيت) سهل جدًا.',
+       k:[['PLAYER','اسم الثابت'],['"X"','رمز اللاعب']]},
+    6:{t:'نفس الفكرة للكمبيوتر: <code>AI = "O"</code>. من دلوقتي أي كود يقارن بعلامة الكمبيوتر بيستخدم <code>AI</code>.',
+       k:[['AI','اسم الثابت'],['"O"','رمز الكمبيوتر']]},
+    7:{t:'سطر فاضي للفصل بين الثوابت وبيانات الفوز.'},
+    8:{t:'تعليق بيوضح إن الخطوط دي هي كل طرق الفوز الممكنة في X/O — مفيش تاسعة.'},
+    9:{t:'بنبدأ تعريف <b>WIN_LINES</b>. القوس <code>(</code> بيفتح <b>tuple</b> — مجموعة قيم ثابتة. لاحظ إن السطر مش مقفول، فبايثون بتكمّل في السطور اللي بعده.',
+       k:[['WIN_LINES','اسم الثابت'],['=','إسناد'],['(','بداية tuple — هيتقفل في السطر 13']],
+       w:'عدم إغلاق القوس هنا <b>مقصود</b>. لو قفلته هتبقى tuple فيه عنصر واحد بس.'},
+    10:{t:'الصفوف الثلاثة: (0,1,2) الصف الأول، (3,4,5) الصف الأوسط، (6,7,8) الصف الأخير. كل رقم هو index خانة في القائمة.',
+       k:[['(0, 1, 2)','خط فوز واحد = 3 أرقام'],['، بينهم','فاصلة تفصل بين الخطوط']]},
+    11:{t:'الأعمدة الثلاثة: العمود الأول 0-3-6، التاني 1-4-7، التالت 2-5-8. لاحظ إن الأرقام بتزيد 3 كل مرة.',
+       k:[['(0, 3, 6)','العمود الأول']]},
+    12:{t:'القطرين: (0,4,8) من الشمال لفوق لليمين تحت، و(2,4,6) العكس. الخانة 4 (النص) بتشترك في الاتنين.',
+       k:[['(0, 4, 8)','القطر الرئيسي'],['(2, 4, 6)','القطر العكسي']]},
+    13:{t:'القوس ده بيقفل الـ tuple اللي بدأناه في السطر 9. كده <code>WIN_LINES</code> بقى tuple فيه 8 tuples، كل واحد فيه 3 أرقام.',
+       k:[[')','إغلاق tuple']]},
+    14:{t:'سطرين فاضيين قبل تعريف أول دالة — عُرف PEP 8: سطرين بين التعريفات.'},
+    15:{t:'سطر فاضي.'},
+    16:{t:'بنعرّف دالة اسمها <b>new_board</b> من غير أي باراميتر. مسؤوليتها حاجة واحدة: ترجع لوحة جديدة فاضية.',
+       k:[['def','كلمة مفتاحية: هنا يبدأ تعريف دالة'],['new_board','اسم الدالة'],['()','قوسين فاضيين = مفيش مدخلات'],[':','النقطتين معناهم: جسم الدالة جاي']],
+       w:'النقطتين <b>إجباريين</b>. من غيرهم بايثون بتطلع SyntaxError.'},
+    17:{t:'docstring الدالة: بيقول باختصار إنها ترجع 9 خانات فاضية. ده اللي بيظهر لما تكتب <code>help(new_board)</code>.',
+       k:[['"""…"""','توثيق الدالة']]},
+    18:{t:'أهم سطر في الدالة. <code>[EMPTY]</code> قائمة فيها عنصر واحد (مسافة). الضرب في 9 بيكرّر العنصر 9 مرات → قائمة فيها 9 مسافات. <code>return</code> بترجّع القائمة دي للمكان اللي نادى الدالة.',
+       k:[['[EMPTY]','قائمة فيها عنصر واحد'],['* 9','تكرار القائمة 9 مرات'],['return','إرجاع النتيجة وإنهاء الدالة']],
+       w:'لو كتبت <code>[[EMPTY]*3]*3</code> هتطلع 3 صفوف <b>بيشاوروا على نفس القائمة</b> — تعديل خانة واحدة بيعدّل 3! هنا آمن لأن النصوص غير قابلة للتغيير.'},
+    19:{t:'سطرين فاضيين قبل الدالة التالية.'},
+    20:{t:'سطر فاضي.'},
+    21:{t:'دالة بتاخد اللوحة وترجع قائمة بأرقام الخانات الفاضية. لاحظ إن الباراميتر اسمه <code>board</code> — نفس الاسم المستخدم في كل الملفات عشان الوضوح.',
+       k:[['legal_moves','اسم الدالة — "النقلات القانونية"'],['(board)','باراميتر واحد: اللوحة']]},
+    22:{t:'توثيق: بترجع أرقام من 0 لـ 8 — يعني الترقيم الداخلي، مش 1–9.'},
+    23:{t:'<b>list comprehension</b> — طريقة مختصرة لبناء قائمة في سطر واحد. المعنى: "لف على i من 0 لـ 8، وحط i في القائمة بس لو الخانة رقم i فاضية".',
+       k:[['[ … for … in … if … ]','بناء قائمة بفلترة في سطر واحد'],['range(9)','الأرقام 0,1,2,…,8'],['board[i] == EMPTY','الشرط: الخانة فاضية']],
+       w:'لو كتبت <code>range(1,9)</code> هتفقد الخانة الأولى (index 0) — وهي أهم خانة في اللعبة!'},
+    24:{t:'سطرين فاضيين.'},
+    25:{t:'سطر فاضي.'},
+    26:{t:'دالة بتحط علامة في خانة. بتاخد 3 مدخلات: اللوحة، رقم الخانة، والعلامة ("X" أو "O").',
+       k:[['make_move','اسم الدالة'],['(board, index, mark)','3 باراميترات: اللوحة، رقم الخانة، العلامة']]},
+    27:{t:'توثيق: "وضع علامة في خانة فاضية". (الدالة نفسها مش بتتأكد إنها فاضية — اللي بينادي مسؤول).'},
+    28:{t:'تعديل عنصر في القائمة: بنحط <code>mark</code> في المكان <code>index</code>. اللوحة بتتعدل <b>في مكانها</b> (mutate) — مفيش نسخة جديدة، وده مقصود عشان minimax يعدل ويرجّع.',
+       k:[['board[index]','الوصول لعنصر بالرقم'],['= mark','حط العلامة']],
+       w:'الدالة مش بترجع أي حاجة (بترجع None). اللي بيناديها بيعتمد على التعديل المباشر في القائمة.'},
+    29:{t:'سطرين فاضيين.'},
+    30:{t:'سطر فاضي.'},
+    31:{t:'أهم دالة في الملف: "مين كسب؟". بترجع العلامة نفسها، مش True/False — وده قرار تصميمي مهم.',
+       k:[['winner','اسم الدالة'],['(board)','بتاخد اللوحة بس']]},
+    32:{t:'توثيق: بترجع "X" أو "O" أو None لو مفيش فائز.'},
+    33:{t:'بنلف على كل خط من الخطوط الثمانية. كل عنصر tuple فيه 3 أرقام، وبنفكّهم في 3 متغيرات <code>a, b, c</code> في نفس السطر — ده اسمه <b>unpacking</b>.',
+       k:[['for … in','حلقة على كل خط'],['a, b, c','تفكيك الـ tuple لثلاث متغيرات'],['WIN_LINES','الثابت اللي فيه 8 خطوط']]},
+    34:{t:'الشرط المركّب. الجزء الأول بيتأكد إن الخانة <b>مش فاضية</b>. الجزء التاني بيتأكد إن التلاتة متساويين — بايثون بتسمح بسلسلة مقارنات زي دي.',
+       k:[['board[a] != EMPTY','الخانة فيها علامة فعلًا'],['and','لازم الشرطين'],['board[a] == board[b] == board[c]','التلاتة نفس العلامة']],
+       w:'لو شلت الجزء الأول، أي 3 خانات فاضية هتتحسب فوز — لأن " " == " " == " ". دي أخطر غلطة ممكنة هنا.'},
+    35:{t:'بنرجّع العلامة اللي كسبت (مش True). ده بيخلي اللي بينادي يعرف مين كسب على طول، من غير فحص إضافي.',
+       k:[['return board[a]','إرجاع "X" أو "O"']],
+       w:'أول خط فوز يتلاقى بيرجع فورًا — مش بنكمل البحث، وده مطلوب.'},
+    36:{t:'لو الحلقة خلصت من غير أي return، نرجع <code>None</code> — يعني "مفيش فائز". ده قرار مقصود ومكتوب صريح عشان القارئ يفهم.',
+       k:[['None','قيمة بايثون الخاصة بـ "مفيش قيمة"']]},
+    37:{t:'سطرين فاضيين.'},
+    38:{t:'سطر فاضي.'},
+    39:{t:'دالة بتجاوب: هل اللعبة تعادل؟',
+       k:[['is_draw','اسم الدالة — "هل تعادل؟"']]},
+    40:{t:'توثيق: تعادل = مفيش فائز + كل الخانات اتلعبت.'},
+    41:{t:'التعادل شرطين مع بعض: <code>winner(...) is None</code> (مفيش فائز) <b>و</b> <code>not legal_moves(...)</code> (مفيش خانات فاضية). القائمة الفاضية <code>[]</code> بتتحسب False، فـ <code>not</code> بتحوّلها True.',
+       k:[['is None','فحص الهوية: مفيش فائز'],['and','و'],['not legal_moves(board)','مفيش أي خانة فاضية']],
+       w:'لو اللوحة مليانة وفيه فائز، دي <b>مش</b> تعادل — دي فوز. عشان كده لازم الشرطين.'},
+    42:{t:'سطرين فاضيين.'},
+    43:{t:'سطر فاضي.'},
+    44:{t:'دالة بتجاوب سؤال واحد: اللعبة خلصت ولا لسه؟ دي اللي بتتحط في شرط حلقة اللعبة.',
+       k:[['game_over','اسم الدالة']]},
+    45:{t:'توثيق: خلصت = فيه فائز أو تعادل.'},
+    46:{t:'"فيه فائز" <b>أو</b> "تعادل". لاحظ <code>is not None</code> — أدق من <code>!= None</code> لأنها بتفحص الهوية مش القيمة.',
+       k:[['winner(board) is not None','فيه فائز'],['or','أو'],['is_draw(board)','تعادل']],
+       w:'<code>is_draw</code> بتنادي <code>winner</code> جواها، فالفائز بيتحسب مرتين. مش مشكلة على لوحة 3×3، بس اعرفها لو حد سأل.'},
+    47:{t:'سطرين فاضيين.'},
+    48:{t:'سطر فاضي.'},
+    49:{t:'آخر دالة: طباعة اللوحة في الشاشة. من غيرها اللعبة هتبقى شغالة في الضلمة — المستخدم مش هيشوف حاجة.',
+       k:[['print_board','اسم الدالة']]},
+    50:{t:'توثيق: طباعة اللوحة في الـ Terminal.'},
+    51:{t:'<code>print()</code> من غير أي حاجة = سطر جديد فاضي. الهدف: اللوحة متبقاش ملزوقة في الكلام اللي قبلها.',
+       k:[['print()','سطر جديد']]},
+    52:{t:'بنلف على 3 صفوف: row = 0 ثم 1 ثم 2. الرقم ده مش index خانة — ده رقم الصف.',
+       k:[['range(3)','0, 1, 2'],['row','متغير الصف']]},
+    53:{t:'أذكى سطر في الملف. <b>slicing</b> بيقطع 3 عناصر من اللوحة (الصف الحالي)، <code>" | ".join(...)</code> بيوصلهم بفاصل، وبعدين بنحط مسافة قبل وبعد عشان يتحاذى مع الهيدر.',
+       k:[['board[row*3 : row*3+3]','تقطيع الصف: 0:3 ثم 3:6 ثم 6:9'],['" | ".join(...)','وصل العناصر بفاصل " | "'],['" " + … + " "','مسافة على الجناب للمحاذاة']],
+       w:'لو نسيت <code>+ 3</code> في النهاية، أول صف هياخد اللوحة كلها (9 عناصر) بدل 3.'},
+    54:{t:'بعد الصفين الأول والتاني بس بنطبع خط الفصل. بعد الصف الأخير مفيش خط — عشان اللوحة تبان مقفولة من تحت.',
+       k:[['if row < 2','صحيح للصفين 0 و1 فقط']],
+       w:'لو شلت الشرط، هيطلع خط زيادة تحت اللوحة — شكل غير احترافي.'},
+    55:{t:'خط فاصل من 11 شرطة — بنفس عرض الصف بالظبط (9 خانات + 2 مسافة + 8 حروف فاصلة ≈ 11).',
+       k:[['"-----------"','11 شرطة']]},
+    56:{t:'سطر جديد بعد اللوحة، عشان رسالة "Your move" اللي جاية تبقى واضحة ومفصولة.'}
+  }
+},
+
+/* ---------------------------- ai.py ---------------------------- */
+ai: {
+  name: 'ai.py',
+  code: String.raw`"""Minimax search: the computer chooses the best square."""
+
+from board import AI, PLAYER, EMPTY, legal_moves, winner, is_draw
+
+
+def minimax(board, ai_turn):
+    """
+    يرجع نتيجة الحالة من وجهة نظر الكمبيوتر:
+      +1 = الكمبيوتر يكسب، 0 = تعادل، -1 = اللاعب يكسب
+    في دور الكمبيوتر نختار الأكبر (max)،
+    وفي دور اللاعب نفترض إنه هيختار الأصغر (min).
+    """
+    result = winner(board)
+    if result == AI:
+        return 1
+    if result == PLAYER:
+        return -1
+    if is_draw(board):
+        return 0
+
+    if ai_turn:
+        best = -2
+        for move in legal_moves(board):
+            board[move] = AI
+            score = minimax(board, False)
+            board[move] = EMPTY
+            best = max(best, score)
+        return best
+    else:
+        best = 2
+        for move in legal_moves(board):
+            board[move] = PLAYER
+            score = minimax(board, True)
+            board[move] = EMPTY
+            best = min(best, score)
+        return best
+
+
+def best_move(board):
+    """يجرّب كل خانة فاضية ويختار أحسن نتيجة."""
+    best_score = -2
+    chosen = None
+    for move in legal_moves(board):
+        board[move] = AI
+        score = minimax(board, False)
+        board[move] = EMPTY
+        if score > best_score:
+            best_score = score
+            chosen = move
+    return chosen`,
+  notes: {
+    1:{t:'docstring الملف: "بحث Minimax — الكمبيوتر بيختار أحسن خانة". سطر واحد بيقول كل حاجة.',
+       k:[['"""…"""','توثيق الملف']]},
+    2:{t:'سطر فاضي.'},
+    3:{t:'بنستورد من <code>board.py</code> الحاجات اللي محتاجينها بس: 3 ثوابت و3 دوال. الاستيراد المحدد ده أوضح من <code>import board</code> وأسرع.',
+       k:[['from board import','استيراد من ملف تاني'],['AI, PLAYER, EMPTY','الثوابت الثلاثة'],['legal_moves, winner, is_draw','الدوال اللي هنستخدمها']],
+       w:'لو الملفين مش في نفس الفولدر، الاستيراد هيفشل بـ ModuleNotFoundError.'},
+    4:{t:'سطرين فاضيين قبل تعريف الدالة (عُرف PEP 8).'},
+    5:{t:'سطر فاضي.'},
+    6:{t:'الدالة الأساسية. بتاخد اللوحة، وبوليان <code>ai_turn</code> يقولنا الدور لمين. بترجع <b>رقم</b>: +1 أو 0 أو −1.',
+       k:[['def minimax','تعريف الدالة'],['board','حالة اللعبة الحالية'],['ai_turn','True = دور الكمبيوتر، False = دور اللاعب']]},
+    7:{t:'بداية docstring طويل (بياخد 6 سطور) — ليه؟ لأن معاني الأرقام مش واضحة لوحدها، فلازم تتوثّق مرة واحدة هنا بدل ما تتكرر في كل مكان.',
+       k:[['"""','فتح نص التوثيق متعدد الأسطر']]},
+    8:{t:'السطر ده هو أهم توثيق في المشروع كله: <b>+1 = الكمبيوتر يكسب، 0 = تعادل، −1 = اللاعب يكسب</b>. كل الأرقام دي من وجهة نظر الكمبيوتر.'},
+    9:{t:'سطر تكميلي للتوثيق.'},
+    10:{t:'توثيق القاعدة: في دور الكمبيوتر نختار الأكبر (max)، وفي دور اللاعب نفترض إنه هيختار الأصغر (min).'},
+    11:{t:'آخر سطر في التوثيق.'},
+    12:{t:'القوس ده بيقفل الـ docstring اللي بدأ في السطر 7.'},
+    13:{t:'بنحسب الفائز <b>مرة واحدة</b> ونحفظه في متغير. لو نادينا <code>winner</code> جوه كل شرط كنا هنعيد نفس الحساب 3 مرات.',
+       k:[['result','متغير محلي بيشيل النتيجة'],['winner(board)','بترجع "X" أو "O" أو None']]},
+    14:{t:'لو الكمبيوتر كسب…',
+       k:[['if result == AI','قارن بالثابت AI']]},
+    15:{t:'…نرجّع +1 فورًا. ده <b>base case</b>: الحالة نهائية، مفيش داعي نكمل بحث. والـ return دي هي اللي بتوقف التكرار الذاتي.',
+       k:[['return 1','أعلى قيمة ممكنة للكمبيوتر']],
+       w:'لو نسيت الـ return، الدالة هتكمّل وهتدور على نقلات في لوحة خلصت — نتيجة عبثية.'},
+    16:{t:'لو اللاعب كسب…',
+       k:[['if result == PLAYER','مقارنة بثابت اللاعب']]},
+    17:{t:'…نرجّع −1. لاحظ إننا مش بنحسب عدد النقلات — في النسخة البسيطة دي كل فوز يساوي نفس القيمة.',
+       k:[['return -1','أسوأ قيمة للكمبيوتر']]},
+    18:{t:'لو مفيش فائز، نشوف هل اللوحة اتملت (تعادل)…',
+       k:[['is_draw(board)','بترجع True/False']]},
+    19:{t:'…نرجّع 0. تلات حالات نهائية بس: فوز، خسارة، تعادل. أي حالة تانية = نكمّل بحث.',
+       k:[['return 0','تعادل']]},
+    20:{t:'سطر فاضي للفصل بين "الحالات النهائية" و"البحث".'},
+    21:{t:'هنا بيبدأ التفريق: هل الدور للكمبيوتر؟ لو True → بنختار الأكبر. لو False → الأصغر.',
+       k:[['if ai_turn:','فحص البوليان'],[':','جسم الـ if جاي']]},
+    22:{t:'بنبدأ بأقل قيمة ممكنة <b>−2</b> — أصغر من أي نتيجة فعلية (−1 أو 0 أو +1). كده أول نقلة هتتسجل دايمًا.',
+       k:[['best','أفضل درجة لقيناها لحد دلوقتي'],['-2','قيمة ابتدائية أقل من أي نتيجة']],
+       w:'لو بدأت بـ 0، أي فرع بـ −1 مش هيتسجل، والكمبيوتر ممكن يختار نقلة خاسرة وهو فاكرها تعادل.'},
+    23:{t:'بنلف على كل خانة فاضية. <code>legal_moves</code> بترجع الأرقام الداخلية (0–8) — مش أرقام المستخدم.',
+       k:[['for move in legal_moves(board)','حلقة على كل نقلة ممكنة']]},
+    24:{t:'بنحط <code>O</code> مؤقتًا: "تخيّل إن الكمبيوتر لعب هنا". دي خطوة <b>التجربة</b> في الـ backtracking.',
+       k:[['board[move]','تعديل مباشر في القائمة'],['= AI','حط "O"']]},
+    25:{t:'أهم سطر في الخوارزمية: <b>النداء التكراري</b>. بنسأل نفس الدالة: "طيب لو اللعب كده، النتيجة إيه؟" وبنبعت <code>False</code> لأن الدور بقى للاعب.',
+       k:[['minimax(board, False)','نداء ذاتي (recursion)'],['False','الدور التالي للاعب'],['score','النتيجة الراجعة من الفرع ده']],
+       w:'لازم <code>False</code> هنا. لو بعت <code>True</code>، الخوارزمية هتفضل فاكرة إن الدور للكمبيوتر وتقيّم غلط.'},
+    26:{t:'بنشيل <code>O</code> ونرجّع الخانة فاضية. ده <b>الرجوع</b> (backtracking): جرّبنا، سجّلنا، رجّعنا الحالة زي ما كانت بالظبط.',
+       k:[['board[move] = EMPTY','إلغاء التجربة']],
+       w:'نسيان السطر ده = أشهر وأخطر غلطة في أي كود بحث. اللوحة بتفضل مليانة بعلامات وهمية وكل التقييم بيبقى غلط.'},
+    27:{t:'بنحدّث الأفضل: الأكبر بين اللي معانا (<code>best</code>) والجديد (<code>score</code>). <code>max</code> دالة جاهزة في بايثون.',
+       k:[['max(a, b)','بترجع الأكبر'],['best = …','تحديث المتغير']]},
+    28:{t:'بعد ما جرّبنا كل النقلات، نرجّع أحسن درجة لقيناها. دي القيمة اللي هترجع للأب في الشجرة.',
+       k:[['return best','إرجاع التقييم']]},
+    29:{t:'لو الدور مش للكمبيوتر — يعني للاعب.',
+       k:[['else:','الحالة التانية']]},
+    30:{t:'بنبدأ بأعلى قيمة <b>+2</b> — أكبر من أي نتيجة ممكنة، عشان أول نقلة تتسجل.',
+       k:[['best = 2','قيمة ابتدائية أعلى من أي نتيجة']]},
+    31:{t:'نفس الحلقة، بس على نقلات اللاعب.',
+       k:[['for move in legal_moves(board)','كل خانة فاضية']]},
+    32:{t:'بنحط <code>X</code> مؤقتًا — تجربة نقلة اللاعب.'},
+    33:{t:'نداء تكراري، والدور بيرجع للكمبيوتر (<code>True</code>).',
+       k:[['minimax(board, True)','الدور التالي للكمبيوتر']]},
+    34:{t:'نرجّع الخانة فاضية — backtracking تاني.'},
+    35:{t:'هنا بنختار <b>الأصغر</b>: لأننا بنفترض إن اللاعب شاطر وهيلعب أسوأ حاجة علينا.',
+       k:[['min(a, b)','بترجع الأصغر']],
+       w:'لو استخدمت <code>max</code> هنا، الكمبيوتر هيبقى متفائل زيادة ويعتبر إن اللاعب هيغلط — وهيلعب بشكل سيء.'},
+    36:{t:'نرجّع أسوأ نتيجة ممكنة (من وجهة نظرنا). ده اللي بيخلي القرار آمن.',
+       k:[['return best','إرجاع التقييم']]},
+    37:{t:'سطرين فاضيين قبل الدالة التانية.'},
+    38:{t:'سطر فاضي.'},
+    39:{t:'الدالة اللي <code>game.py</code> بينادي عليها. الفرق الجوهري: بترجع <b>رقم الخانة</b>، مش درجة.',
+       k:[['def best_move(board)','دالة بتاخد اللوحة بس']]},
+    40:{t:'توثيق: بتجرّب كل خانة فاضية وتختار أحسن نتيجة.'},
+    41:{t:'نفس فكرة minimax: نبدأ بأقل من أي قيمة ممكنة، عشان أول نقلة تتسجل.',
+       k:[['best_score = -2','أقل من أي تقييم ممكن']]},
+    42:{t:'لسه مختارناش حاجة. <code>None</code> معناها "مفيش اختيار لحد دلوقتي".',
+       k:[['chosen = None','متغير هيتشال فيه رقم الخانة']]},
+    43:{t:'بنلف على كل خانة فاضية. الترتيب هنا هو ترتيب الأرقام (0 ثم 1 ثم 2…) — عشان كده لو فيه أكتر من نقلة بنفس التقييم، بياخد الأولى.',
+       k:[['for move in legal_moves(board)','حلقة على الخانات']]},
+    44:{t:'نجرب نحط <code>O</code> في الخانة دي.'},
+    45:{t:'نسأل minimax عن تقييم الوضع ده. بنبعت <code>False</code> لأن بعد نقلتنا الدور للاعب.',
+       k:[['minimax(board, False)','تقييم الوضع بعد النقلة']]},
+    46:{t:'نرجّع الخانة زي ما كانت — نفس نمط الـ backtracking.'},
+    47:{t:'لو النقلة دي أحسن من أفضل حاجة لقيناها لحد دلوقتي…',
+       k:[['score > best_score','مقارنة']],
+       w:'لاحظ <code>&gt;</code> مش <code>&gt;=</code>: عشان لو فيه تعادل في التقييم، نحتفظ بأول نقلة (اللي رقمها أصغر).'}, 
+    48:{t:'…نحدّث أفضل درجة.',
+       k:[['best_score = score','تحديث']]},
+    49:{t:'…ونحفظ <b>الخانة نفسها</b>. ده الفرق بين <code>best_move</code> و<code>minimax</code>: هنا بنحفظ "مين" مش "كام".',
+       k:[['chosen = move','حفظ رقم الخانة']]},
+    50:{t:'نرجّع الخانة المختارة. لو اللوحة مليانة، الحلقة مش هتلف وهترجع <code>None</code> — لكن ده مش بيحصل لأن اللعبة بتكون خلصت.'}
+  }
+},
+
+/* ---------------------------- game.py ---------------------------- */
+game: {
+  name: 'game.py',
+  code: String.raw`"""Run the game in the terminal: human (X) vs computer (O)."""
+
+from board import (new_board, legal_moves, winner, game_over,
+                   print_board, PLAYER, AI)
+from ai import best_move
+
+
+def get_player_move(board):
+    """يقرأ رقم من 1 إلى 9 ويتأكد إن الخانة فاضية."""
+    while True:
+        text = input("Your move (1-9): ").strip()
+        if not text.isdigit() or not 1 <= int(text) <= 9:
+            print("Please enter a number from 1 to 9.")
+            continue
+        move = int(text) - 1
+        if move not in legal_moves(board):
+            print("That square is taken. Try another one.")
+            continue
+        return move
+
+
+def main():
+    board = new_board()
+    turn = PLAYER
+
+    print("Tic Tac Toe - You are X, computer is O")
+    print("Squares are numbered 1 to 9, left to right, top to bottom")
+    print("  1 | 2 | 3\n  4 | 5 | 6\n  7 | 8 | 9")
+    print_board(board)
+
+    while not game_over(board):
+        if turn == PLAYER:
+            move = get_player_move(board)
+            board[move] = PLAYER
+        else:
+            move = best_move(board)
+            board[move] = AI
+            print("Computer plays square", move + 1)
+
+        print_board(board)
+        turn = AI if turn == PLAYER else PLAYER  # تبديل الدور
+
+    result = winner(board)
+    if result == PLAYER:
+        print("You win!")
+    elif result == AI:
+        print("Computer wins!")
+    else:
+        print("It's a draw!")
+
+
+if __name__ == "__main__":
+    main()`,
+  notes: {
+    1:{t:'docstring الملف: "تشغيل اللعبة في الـ Terminal — إنسان (X) ضد كمبيوتر (O)". بيحدد المسؤولية من أول سطر.',
+       k:[['"""…"""','توثيق الملف']]},
+    2:{t:'سطر فاضي.'},
+    3:{t:'استيراد من board. القوس المفتوح معناه إن الاستيراد هيكمّل في السطر اللي بعده — أسلوب شائع لما الأسماء تبقى كتير.',
+       k:[['from board import (','بداية استيراد متعدد الأسطر'],['(','قوس مفتوح = السطر مكمّل']],
+       w:'من غير القوس، بايثون هتعتبر السطر خلص في آخره وهتطلع خطأ.'},
+    4:{t:'تكملة قائمة الأسماء، والقوس بيتقفل هنا. الأسماء دي كلها مستخدمة في الملف — مفيش استيراد زايد.',
+       k:[['print_board, PLAYER, AI','باقي الأسماء'],[')','إغلاق الاستيراد']]},
+    5:{t:'استيراد دالة واحدة بس من <code>ai.py</code>: <code>best_move</code>. مش محتاجين <code>minimax</code> هنا — التفاصيل مخفية جوه ai.py.',
+       k:[['from ai import best_move','دالة واحدة بس']]},
+    6:{t:'سطرين فاضيين.'},
+    7:{t:'سطر فاضي.'},
+    8:{t:'دالة مسؤوليتها حاجة واحدة: ترجع <b>رقم خانة صحيحة</b> من المستخدم. مش بتحط العلامة — بس بترجع الرقم، وده فصل نظيف للمسؤوليات.',
+       k:[['def get_player_move(board)','بتاخد اللوحة عشان تعرف إيه المشغول']]},
+    9:{t:'توثيق: بتقرأ رقم من 1 لـ 9 وتتأكد إن الخانة فاضية.'},
+    10:{t:'حلقة لا نهائية <b>عن قصد</b>: بنفضل نسأل لحد ما نجيب إدخال سليم، وبعدها نخرج بـ <code>return</code>.',
+       k:[['while True','حلقة مستمرة'],['return (في السطر 19)','المخرج الوحيد']],
+       w:'لو مفيش <code>return</code> في كل المسارات السليمة، البرنامج هيعلّق للأبد.'},
+    11:{t:'<code>input</code> بتطبع الرسالة وتستنى المستخدم يكتب وتضغط Enter. <code>.strip()</code> بتشيل المسافات الزايدة من الأول والآخر — فلو كتب " 5 " تبقى "5".',
+       k:[['input("…")','قراءة نص من المستخدم'],['.strip()','حذف المسافات الزايدة'],['text','المتغير اللي هيشيل النص']],
+       w:'<code>input</code> بترجع <b>نص</b> دايمًا — حتى لو كتبت 5، بترجع <code>"5"</code> مش الرقم 5.'},
+    12:{t:'شرط مزدوج: (1) لازم يكون أرقام بس، (2) الرقم لازم بين 1 و9. استخدمنا <code>not</code> مع <code>isdigit</code> عشان نمسك الحالة الغلط بدل الصح.',
+       k:[['text.isdigit()','هل كل الحروف أرقام؟'],['not','عكس الشرط'],['1 <= int(text) <= 9','مقارنة سلسلة: بين 1 و9'],['or','أي شرط يتحقق = إدخال غلط']],
+       w:'<code>isdigit()</code> بترجع False للسالب "-5" وللكسر "2.5" — وده بالظبط اللي عايزينه.'},
+    13:{t:'رسالة خطأ <b>واضحة</b>: بتقول للمستخدم يعمل إيه بالظبط. مش "Invalid input" المبهمة.',
+       k:[['print("…")','طباعة رسالة']]},
+    14:{t:'<code>continue</code> بترجع لأول الحلقة ونسأل تاني — من غير ما نكمل لباقي الكود في اللفة دي.',
+       k:[['continue','تخطّي باقي اللفة والرجوع للشرط']]},
+    15:{t:'تحويل النص لرقم، وطرح 1 عشان نحوّل من ترقيم المستخدم (1–9) لترقيم القائمة (0–8).',
+       k:[['int(text)','تحويل نص لعدد صحيح'],['- 1','تحويل الترقيم'],['move','رقم الخانة الداخلي']],
+       w:'نسيان <code>-1</code> هو أشهر غلطة: كل اللوحة بتتزحزح خانة، والخانة 9 بتطلع IndexError.'},
+    16:{t:'بنتأكد إن الخانة دي فاضية فعلًا. <code>legal_moves</code> بترجع الأرقام المسموحة، و<code>in</code> بتفحص لو الرقم موجود فيها.',
+       k:[['move not in …','مش موجود في'],['legal_moves(board)','قائمة الخانات الفاضية']]},
+    17:{t:'رسالة مختلفة عن رسالة الرقم الغلط — عشان المستخدم يعرف المشكلة بالظبط: الخانة مشغولة، مش الرقم غلط.',
+       k:[['print(…)','رسالة توضيحية']]},
+    18:{t:'نسأل تاني.'},
+    19:{t:'لو وصلنا هنا، الإدخال سليم 100%: رقم بين 1 و9 وخانته فاضية. نرجّعه ونخرج من الحلقة نهائيًا.',
+       k:[['return move','إرجاع رقم الخانة وإنهاء الدالة']]},
+    20:{t:'سطرين فاضيين.'},
+    21:{t:'سطر فاضي.'},
+    22:{t:'الدالة الرئيسية: فيها كل اللعبة. قسمناها لدالة عشان نقدر نستدعيها بسهولة ونتحكم في تشغيلها من تحت.',
+       k:[['def main()','دالة بدون باراميتر']]},
+    23:{t:'بنعمل لوحة جديدة فاضية — القائمة اللي هنتعامل معاها طول اللعبة. لاحظ إنها <b>متغير محلي</b> جوه main.',
+       k:[['board = new_board()','من board.py']]},
+    24:{t:'الدور يبدأ باللاعب. المتغير ده هو اللي بيحدد مين هيلعب في كل لفة، وبيتقلب في آخر كل لفة.',
+       k:[['turn','متغير الدور'],['PLAYER','قيمته "X"']]},
+    25:{t:'سطر فاضي.'},
+    26:{t:'ترحيب بسيط — أول انطباع للمستخدم.'},
+    27:{t:'شرح طريقة الترقيم. مهم جدًا: المستخدم لازم يعرف إن 1 فوق شمال، مش تحت.'},
+    28:{t:'بنطبع لوحة إرشادية بالأرقام. <code>\\n</code> جوه النص = سطر جديد، فبيطلع 3 صفوف من أمر طباعة واحد.',
+       k:[['\\n','سطر جديد داخل النص'],['" | "','الفاصل بين الخانات'],['print(…)','أمر طباعة واحد']],
+       w:'المسافات في بداية كل صف <b>مقصودة</b> عشان تتحاذى مع اللوحة الحقيقية اللي هتتطبع بعدها.'},
+    29:{t:'بنطبع اللوحة الفاضية الحقيقية — عشان المستخدم يشوف شكلها من الأول ويعرف إن اللعبة بدأت.'},
+    30:{t:'سطر فاضي.'},
+    31:{t:'قلب اللعبة. المعنى: "طالما مفيش فائز ومفيش تعادل، فضل العب".',
+       k:[['while','حلقة'],['not game_over(board)','طالما اللعبة مكملة']],
+       w:'الفحص في بداية كل لفة ضروري — عشان لو اللعبة خلصت بعد نقلة، منكملش.'},
+    32:{t:'لو الدور على اللاعب…',
+       k:[['if turn == PLAYER','مقارنة الدور']]},
+    33:{t:'…نطلب منه رقم خانة صحيحة. الدالة دي بتتحقق بنفسها وبتفضل تسأل لحد ما تجيب حاجة سليمة.'},
+    34:{t:'…ونحط <code>X</code> في الخانة. بنعدّل اللوحة مباشرة — مفيش استدعاء لـ <code>make_move</code> هنا، بس نفس الفكرة.',
+       k:[['board[move]','index داخلي (0–8)'],['= PLAYER','حط "X"']]},
+    35:{t:'غير كده — يعني دور الكمبيوتر…',
+       k:[['else:','الحالة التانية']]},
+    36:{t:'…نسأل <code>ai.py</code> عن أحسن خانة. الدالة دي بتشغّل minimax جواها وترجع رقم واحد بس — كل التعقيد مخفي.',
+       k:[['best_move(board)','من ai.py']]},
+    37:{t:'…ونحط <code>O</code>.'},
+    38:{t:'بنطبع الخانة اللي اختارها الكمبيوتر. <code>move + 1</code> عشان نرجع للترقيم اللي المستخدم بيفهمه (1–9).',
+       k:[['print(a, b)','طباعة قيمتين بينهم مسافة'],['move + 1','تحويل للترقيم المعروض']]},
+    39:{t:'سطر فاضي.'},
+    40:{t:'بنطبع اللوحة بعد النقلة — سواء كانت للاعب أو للكمبيوتر. سطر واحد بيخدم الحالتين، وده ذكاء في التصميم.',
+       k:[['print_board(board)','من board.py']]},
+    41:{t:'تبديل الدور في سطر واحد: لو كان للاعب يبقى AI، وإلا يبقى PLAYER. ده اللي بيخلي اللعبة تتبادل.',
+       k:[['A if شرط else B','تعبير شرطي في سطر'],['turn == PLAYER','الفحص'],['# تبديل الدور','تعليق توضيحي']],
+       w:'لو نسيت السطر ده، اللعبة هتفضل في نفس الدور للأبد (اللاعب بس، أو الكمبيوتر بس).'},
+    42:{t:'سطر فاضي.'},
+    43:{t:'بعد ما الحلقة تخلص، بنعرف مين كسب — أو <code>None</code> لو تعادل.',
+       k:[['result = winner(board)','نتيجة نهائية']]},
+    44:{t:'لو الفائز هو اللاعب…'},
+    45:{t:'…رسالة فوز.'},
+    46:{t:'وإلا لو الفائز هو الكمبيوتر…',
+       k:[['elif','else if: فحص إضافي']]},
+    47:{t:'…رسالة خسارة.'},
+    48:{t:'الحالة الباقية: مفيش فائز — يعني تعادل. مفيش <code>elif is_draw</code> هنا لأن دي الحالة الوحيدة المتبقية.',
+       k:[['else:','كل ما تبقى']]},
+    49:{t:'رسالة التعادل. اللعبة خلصت وبنطلع من الدالة، فالبرنامج بيقفل.'},
+    50:{t:'سطرين فاضيين.'},
+    51:{t:'سطر فاضي.'},
+    52:{t:'الشرط ده بيتحقق <b>بس</b> لما تشغّل الملف مباشرة (<code>python game.py</code>). لو ملف تاني عمل <code>import game</code>، الشرط بيبقى False واللعبة مش هتشتغل تلقائيًا.',
+       k:[['__name__','متغير داخلي بيحطه بايثون'],['"__main__"','القيمة لما الملف يتشغل مباشرة']],
+       w:'ده مش رفاهية: من غيره أي <code>import game</code> هيشغّل اللعبة فورًا ويهنّج البرنامج المستورد.'},
+    53:{t:'بنادي الدالة اللي فيها كل حاجة. من غير السطر ده، الملف بيتعرّف الدوال بس ومش بينفّذها — يعني مفيش لعبة.'}
+  }
+},
+
+};
+</script>
+<script>
+/* ============================================================
+   1) تلوين الكود (بدون أي مكتبة)
+   ============================================================ */
+const KW = /^(def|return|if|elif|else|for|in|while|not|and|or|is|None|True|False|from|import|assert|pass|break|continue|class|lambda)$/;
+const FN = /^(print|input|len|range|int|max|min|all|list|str|join|strip|isdigit|format|append)$/;
+
+function hl(line){
+  const tl = line.trim();
+  if(tl === '"""' || (tl.startsWith('"""') && tl.endsWith('"""') && tl.length > 5)){
+    return '<span class="tok-str">' + esc(line) + '</span>';
+  }
+  const re = /("""[\s\S]*?"""|"[^"]*"|'[^']*'|#[^\n]*|\b\d+\b|\b[A-Za-z_]+\b)/g;
+  let out = '', last = 0, m;
+  while((m = re.exec(line))){
+    out += esc(line.slice(last, m.index));
+    const t = m[0];
+    let cls = '';
+    if(t[0] === '"' || t[0] === "'") cls = 'tok-str';
+    else if(t[0] === '#') cls = 'tok-com';
+    else if(/^\d+$/.test(t)) cls = 'tok-num';
+    else if(KW.test(t)) cls = 'tok-kw';
+    else if(FN.test(t)) cls = 'tok-fn';
+    out += cls ? '<span class="' + cls + '">' + esc(t) + '</span>' : esc(t);
+    last = m.index + t.length;
+  }
+  out += esc(line.slice(last));
+  return out;
+}
+
+/* ============================================================
+   2) عارض الكود التفاعلي
+   ============================================================ */
+const EMPTY_STATE = `<div class="exp-empty"><span class="big">👆</span>
+  اضغط على أي سطر في الكود على الشمال<br>وهيظهر لك شرحه الكامل هنا — كلمة بكلمة</div>`;
+
+function buildCoder(root){
+  const F = FILES[root.dataset.file];
+  if(!F) return;
+  let lines = F.code.replace(/\r/g,'').split('\n');
+  while(lines.length && lines[lines.length-1].trim() === '') lines.pop();
+
+  root._lines = lines;
+  root._idx = -1;
+  root._timer = null;
+
+  root.innerHTML = `
+    <div class="coder-head">
+      <div class="tl-dots"><i></i><i></i><i></i></div>
+      <span class="coder-file">${F.name}</span>
+      <div class="coder-tools">
+        <button class="tool-btn" data-act="prev">‹ السابق</button>
+        <button class="tool-btn" data-act="play">▶ شرح تلقائي</button>
+        <button class="tool-btn" data-act="next">التالي ›</button>
+        <button class="tool-btn" data-act="copy">⧉ نسخ</button>
+      </div>
+    </div>
+    <div class="coder-body">
+      <div class="code-list"></div>
+      <div class="explain-pane"></div>
+    </div>`;
+
+  const list = root.querySelector('.code-list');
+  lines.forEach((ln,i)=>{
+    const d = document.createElement('div');
+    d.className = 'cline';
+    d.dataset.i = i;
+    d.innerHTML = `<span class="marker"></span><span class="ln">${i+1}</span>
+                   <span class="cc">${hl(ln) || ' '}</span>`;
+    d.onclick = ()=>selectLine(root, i);
+    list.appendChild(d);
+  });
+
+  root.querySelector('.explain-pane').innerHTML = EMPTY_STATE;
+  root.querySelectorAll('[data-act]').forEach(b=>{
+    b.onclick = ()=>{
+      const a = b.dataset.act;
+      if(a === 'prev') selectLine(root, Math.max(0, root._idx - 1));
+      if(a === 'next') selectLine(root, Math.min(lines.length - 1, root._idx + 1));
+      if(a === 'play') togglePlay(root, b);
+      if(a === 'copy'){
+        navigator.clipboard?.writeText(F.code).then(
+          ()=>toast('تم نسخ كود ' + F.name),
+          ()=>toast('النسخ غير متاح في المتصفح ده')
+        );
+      }
+    };
+  });
+}
+
+function selectLine(root, i, fromPlay){
+  if(i < 0 || i >= root._lines.length) return;
+  root._idx = i;
+  const lines = root._lines;
+  root.querySelectorAll('.cline').forEach((el,k)=>{
+    el.classList.toggle('sel', k === i);
+    if(k === i) el.scrollIntoView({block:'nearest', behavior: fromPlay ? 'smooth' : 'auto'});
+  });
+  renderExplain(root, i);
+}
+
+function bidiFix(s){
+  return String(s)
+    .replace(/\+1(?!\d)/g, '<bdi dir="ltr">+1</bdi>')
+    .replace(/\u22121/g, '<bdi dir="ltr">\u22121</bdi>')
+    .replace(/(^|[\s(])-1(?![\d])/g, '$1<bdi dir="ltr">-1</bdi>');
+}
+
+function renderExplain(root, i){
+  const F = FILES[root.dataset.file];
+  const lines = root._lines;
+  const n = i + 1;
+  const note = F.notes[n] || {t:'سطر فاضي — بايثون بتتجاهله تمامًا.'};
+  const pane = root.querySelector('.explain-pane');
+  const total = lines.length;
+
+  let html = `<div class="exp-num">السطر ${n} من ${total}</div>
+    <div class="exp-code">${hl(lines[i]) || '&nbsp;'}</div>
+    <p class="exp-what">${bidiFix(note.t)}</p>`;
+
+  if(note.k && note.k.length){
+    html += '<ul class="tok-list">' + note.k.map(([tk,td])=>
+      `<li><span class="tk">${esc(tk)}</span><span class="td">${bidiFix(td)}</span></li>`).join('') + '</ul>';
+  }
+  if(note.w){
+    html += `<div class="exp-warn"><b>⚠ مهم:</b> ${bidiFix(note.w)}</div>`;
+  }
+  html += `<div class="exp-nav">
+      <button data-nav="prev">‹ السطر السابق</button>
+      <button data-nav="next">السطر التالي ›</button>
+    </div>
+    <div class="exp-progress">السطر ${n} من ${total}</div>`;
+
+  pane.innerHTML = html;
+  pane.querySelector('[data-nav="prev"]').onclick = ()=>selectLine(root, Math.max(0, i-1));
+  pane.querySelector('[data-nav="next"]').onclick = ()=>selectLine(root, Math.min(total-1, i+1));
+}
+
+function togglePlay(root, btn){
+  if(root._timer){
+    clearInterval(root._timer);
+    root._timer = null;
+    btn.textContent = '▶ شرح تلقائي';
+    btn.classList.remove('on');
+    return;
+  }
+  btn.textContent = '⏸ إيقاف';
+  btn.classList.add('on');
+  const step = ()=>{
+    const next = root._idx + 1;
+    if(next >= root._lines.length){
+      clearInterval(root._timer);
+      root._timer = null;
+      btn.textContent = '▶ شرح تلقائي';
+      btn.classList.remove('on');
+      return;
+    }
+    selectLine(root, next, true);
+  };
+  step();
+  root._timer = setInterval(step, 2600);
+}
+
+document.querySelectorAll('.coder[data-file]').forEach(buildCoder);
+
+/* لوحة المفاتيح داخل عارض الكود */
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const page = document.querySelector('.page.active');
+  if(!page) return;
+  const root = page.querySelector('.coder[data-file]');
+  if(!root || root._idx < 0) return;
+  if(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  e.preventDefault();
+  const dir = e.key === 'ArrowDown' ? 1 : -1;
+  selectLine(root, Math.min(root._lines.length-1, Math.max(0, root._idx + dir)));
+});
+
+/* ============================================================
+   3) خريطة الدوال → التركيز على سطر
+   ============================================================ */
+document.querySelectorAll('[data-fnmap]').forEach(map=>{
+  const key = map.dataset.fnmap;
+  const coder = document.querySelector('.coder[data-file="' + key + '"]');
+  if(!coder) return;
+  map.querySelectorAll('.fncard').forEach(card=>{
+    card.onclick = ()=>{
+      const [a,b] = card.dataset.range.split(',').map(Number);
+      map.querySelectorAll('.fncard').forEach(c=>c.classList.remove('on'));
+      card.classList.add('on');
+      coder.querySelectorAll('.cline').forEach((el,k)=>{
+        const ln = k + 1;
+        el.classList.toggle('range', ln >= a && ln <= b);
+        el.classList.toggle('dim', ln < a || ln > b);
+      });
+      selectLine(coder, a - 1);
+      coder.scrollIntoView({behavior:'smooth', block:'start'});
+    };
+  });
+});
+
+/* ============================================================
+   4) أدوات مشتركة للوحات
+   ============================================================ */
+function pyWinner(b){
+  for(const [a,c,d] of WINS) if(b[a] !== ' ' && b[a] === b[c] && b[a] === b[d]) return b[a];
+  return null;
+}
+function pyWinLine(b){
+  for(const l of WINS) if(b[l[0]] !== ' ' && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return l;
+  return null;
+}
+
+/* ============================================================
+   5) خريطة الأرقام الداخلية
+   ============================================================ */
+(function(){
+  const grid = document.getElementById('idxGrid');
+  if(!grid) return;
+  const btn = document.getElementById('idxBtn');
+  let mode = 0;
+  const cellStyle = 'display:grid;place-items:center;border-radius:13px;font-weight:900;font-size:1.15rem;' +
+    'border:1px solid var(--line);background:var(--card-2);color:var(--ink-2);transition:.3s';
+  function render(){
+    grid.innerHTML = '';
+    for(let i=0;i<9;i++){
+      const d = document.createElement('div');
+      d.style.cssText = cellStyle;
+      d.textContent = mode ? i+1 : i;
+      if(i === 4){
+        d.style.borderColor = 'var(--accent)';
+        d.style.background = 'var(--accent-soft)';
+        d.style.color = 'var(--accent)';
+        d.style.transform = 'scale(1.06)';
+      }
+      grid.appendChild(d);
+    }
+    document.getElementById('idxMid').textContent = mode ? 'الخانة رقم 5 = board[4]' : 'board[4]';
+    document.getElementById('idxExplain').textContent = mode
+      ? 'دي الأرقام اللي إنت بتكتبها. عشان تتحول للترقيم الداخلي بنطرح 1: الخانة 1 → board[0]، والخانة 9 → board[8].'
+      : 'دي الأرقام اللي الكود بيستخدمها جوه القائمة. أول عنصر رقمه 0، وآخر عنصر رقمه 8 — عشان بايثون يبدأ العد من الصفر.';
+    btn.textContent = mode ? '1 → 9 (اللي بتكتبه)' : '0 → 8 (داخلي)';
+  }
+  btn.onclick = ()=>{ mode = 1 - mode; render(); };
+  render();
+})();
+
+/* ============================================================
+   6) مستكشف خطوط الفوز
+   ============================================================ */
+(function(){
+  const grid = document.getElementById('winGrid');
+  if(!grid) return;
+  const LABELS = ['صف 1','صف 2','صف 3','عمود 1','عمود 2','عمود 3','قطر 1','قطر 2'];
+  const cells = [];
+  for(let i=0;i<9;i++){
+    const d = document.createElement('div');
+    d.style.cssText = 'display:grid;place-items:center;border-radius:13px;font-weight:900;' +
+      'font-size:1rem;border:1px solid var(--line);background:var(--card-2);' +
+      'color:var(--muted-2);transition:.3s';
+    d.textContent = i;
+    grid.appendChild(d);
+    cells.push(d);
+  }
+  const box = document.getElementById('winBtns');
+  const out = document.getElementById('winOut');
+  WINS.forEach((line,idx)=>{
+    const b = document.createElement('button');
+    b.className = 'tool-btn';
+    b.textContent = LABELS[idx];
+    b.style.justifyContent = 'center';
+    b.onclick = ()=>{
+      box.querySelectorAll('.tool-btn').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      cells.forEach((c,i)=>{
+        const on = line.includes(i);
+        c.style.background = on ? 'var(--accent-soft)' : 'var(--card-2)';
+        c.style.borderColor = on ? 'var(--accent)' : 'var(--line)';
+        c.style.color = on ? 'var(--accent)' : 'var(--muted-2)';
+        c.style.transform = on ? 'scale(1.07)' : 'none';
+        c.style.boxShadow = on ? 'var(--shadow-sm)' : 'none';
+      });
+      out.innerHTML = `<b>${LABELS[idx]}</b> = <code>(${line.join(', ')})</code><br>
+        <span class="small muted">لو التلات خانات دول فيهم نفس العلامة → الفوز. الترتيب جوه الخط مش مهم.</span>`;
+    };
+    box.appendChild(b);
+  });
+})();
+
+/* ============================================================
+   7) معمل board.py
+   ============================================================ */
+(function(){
+  const grid = document.getElementById('labGrid');
+  if(!grid) return;
+  let b = Array(9).fill(' ');
+  let mark = 'X';
+  const PRESETS = {
+    row:  ['X','X','X','O','O',' ',' ',' ',' '],
+    diag: ['X','O','O',' ','X',' ',' ',' ','X'],
+    draw: ['X','O','X','X','O','O','O','X','X']
+  };
+  function draw(){
+    grid.innerHTML = '';
+    const line = pyWinLine(b);
+    b.forEach((v,i)=>{
+      const c = document.createElement('button');
+      c.className = 'cell' + (v === 'X' ? ' x' : v === 'O' ? ' o' : '');
+      c.innerHTML = v === ' ' ? `<span class="hint">${i+1}</span>` : v;
+      if(line && line.includes(i)) c.classList.add('win');
+      c.onclick = ()=>{
+        b[i] = (b[i] === ' ') ? mark : ' ';
+        draw();
+      };
+      grid.appendChild(c);
+    });
+    update();
+  }
+  function update(){
+    const w = pyWinner(b);
+    const legal = b.map((v,i)=>v === ' ' ? i : -1).filter(i=>i>=0);
+    const drawFlag = !w && legal.length === 0;
+    const over = !!w || drawFlag;
+    const st = document.getElementById('labStatus');
+    st.classList.remove('win','draw');
+    if(w){ st.textContent = 'فيه فائز: ' + w + ' — اللعبة خلصت'; st.classList.add('win'); }
+    else if(drawFlag){ st.textContent = 'تعادل — مفيش خانات فاضية ومفيش فائز'; st.classList.add('draw'); }
+    else { st.textContent = 'اللعبة مكملة — فيه ' + legal.length + ' خانة فاضية'; }
+    document.getElementById('labWinner').textContent = w ? '"' + w + '"' : 'None';
+    document.getElementById('labDraw').textContent = drawFlag ? 'True' : 'False';
+    document.getElementById('labOver').textContent = over ? 'True' : 'False';
+    document.getElementById('labLegal').textContent = '[' + legal.join(', ') + ']';
+  }
+  document.getElementById('markX').onclick = e=>{
+    mark = 'X';
+    e.target.classList.add('on');
+    document.getElementById('markO').classList.remove('on');
+  };
+  document.getElementById('markO').onclick = e=>{
+    mark = 'O';
+    e.target.classList.add('on');
+    document.getElementById('markX').classList.remove('on');
+  };
+  document.getElementById('clearLab').onclick = ()=>{ b = Array(9).fill(' '); draw(); };
+  document.querySelectorAll('[data-preset]').forEach(btn=>{
+    btn.onclick = ()=>{ b = PRESETS[btn.dataset.preset].slice(); draw(); };
+  });
+  draw();
+})();
+
+/* ============================================================
+   8) مستكشف Minimax
+   ============================================================ */
+(function(){
+  const grid = document.getElementById('aiGrid');
+  if(!grid) return;
+  let b = Array(9).fill(null);
+  let aTurn = true;
+  let scores = null, bestM = null;
+
+  function draw(){
+    grid.innerHTML = '';
+    b.forEach((v,i)=>{
+      const c = document.createElement('button');
+      c.className = 'cell' + (v === 'X' ? ' x' : v === 'O' ? ' o' : '');
+      c.innerHTML = v || `<span class="hint">${i+1}</span>`;
+      if(scores && scores[i] !== undefined){
+        const s = scores[i];
+        const col = s > 0 ? 'var(--good)' : s < 0 ? 'var(--bad)' : 'var(--amber)';
+        c.innerHTML += `<span class="score" style="color:${col};border-color:${col}">${s>0?'+':''}${s}</span>`;
+        if(i === bestM){ c.style.borderColor = 'var(--good)'; c.style.boxShadow = '0 0 0 3px var(--good-soft)'; }
+      }
+      c.onclick = ()=>{
+        b[i] = b[i] === null ? 'X' : b[i] === 'X' ? 'O' : null;
+        scores = null; bestM = null;
+        draw();
+        document.getElementById('aiStatus').className = 'status-line';
+        document.getElementById('aiStatus').textContent = 'اضبط الوضع واضغط "احسب الدرجات"';
+        document.getElementById('aiList').innerHTML = '';
+        document.getElementById('treeBox').style.display = 'none';
+      };
+      grid.appendChild(c);
+    });
+  }
+
+  function scoreFor(mark, idx){
+    b[idx] = mark;
+    const s = mm(b, !aTurn, -Infinity, Infinity, 0);
+    b[idx] = null;
+    return s;
+  }
+
+  function calc(){
+    const w = winnerOf(b);
+    const st = document.getElementById('aiStatus');
+    if(w || full(b)){
+      st.className = 'status-line win';
+      st.textContent = 'الحالة نهائية: ' + (w ? 'الفائز ' + w : 'تعادل') + ' — مفيش نقلات، minimax هترجع القيمة على طول.';
+      return;
+    }
+    const moves = b.map((v,i)=>v === null ? i : -1).filter(i=>i>=0);
+    scores = {};
+    moves.forEach(m=>{ scores[m] = scoreFor(aTurn ? 'O' : 'X', m); });
+
+    let best = aTurn ? -Infinity : Infinity;
+    bestM = null;
+    moves.forEach(m=>{
+      if(aTurn ? scores[m] > best : scores[m] < best){ best = scores[m]; bestM = m; }
+    });
+
+    st.className = 'status-line';
+    st.textContent = aTurn
+      ? 'دور الكمبيوتر: بيختار أكبر درجة → خانة ' + (bestM + 1)
+      : 'دور اللاعب: بيفترض إنه يختار أصغر درجة → خانة ' + (bestM + 1);
+
+    const list = document.getElementById('aiList');
+    list.innerHTML = moves.map(m=>{
+      const s = scores[m];
+      const col = s > 0 ? 'var(--good)' : s < 0 ? 'var(--bad)' : 'var(--amber)';
+      const star = m === bestM ? ' ★' : '';
+      return `<div class="kv"><span class="k">خانة ${m+1}</span>
+        <span class="v" style="color:${col};border-color:${col}">${s>0?'+':''}${s}${star}</span></div>`;
+    }).join('') + `<div class="small muted" style="margin-top:8px">
+      ★ = النقلة المختارة (${aTurn ? 'أكبر' : 'أصغر'} قيمة)</div>`;
+
+    draw();
+    renderTree(moves, scores, bestM, aTurn);
+  }
+
+  function renderTree(moves, sc, best, turn){
+    const box = document.getElementById('treeBox');
+    const wrap = document.getElementById('treeSvgWrap');
+    box.style.display = 'block';
+    const W = Math.max(560, moves.length * 112 + 80);
+    const H = 205;
+    const cx = W / 2;
+    const step = W / (moves.length + 1);
+    let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;display:block;margin:auto">
+      <style>.tn{animation:tin .5s both}@keyframes tin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}</style>`;
+    s += `<rect x="${cx-88}" y="6" width="176" height="48" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>`;
+    s += `<text x="${cx}" y="26" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--ink)">اللوحة الحالية</text>`;
+    s += `<text x="${cx}" y="44" text-anchor="middle" font-size="10.5" fill="var(--muted)">${turn ? 'دور الكمبيوتر (max)' : 'دور اللاعب (min)'}</text>`;
+
+    moves.forEach((m,k)=>{
+      const x = step * (k + 1);
+      const y = 128;
+      const isBest = m === best;
+      const v = sc[m];
+      const col = v > 0 ? 'var(--good)' : v < 0 ? 'var(--bad)' : 'var(--amber)';
+      s += `<line x1="${cx}" y1="54" x2="${x}" y2="${y-4}" stroke="${isBest ? 'var(--good)' : 'var(--line)'}" stroke-width="${isBest ? 2.4 : 1.6}" opacity=".8"/>`;
+      s += `<g class="tn" style="animation-delay:${k*70}ms">`;
+      s += `<rect x="${x-44}" y="${y}" width="88" height="56" rx="11"
+              fill="${isBest ? 'var(--good-soft)' : 'var(--card)'}"
+              stroke="${isBest ? 'var(--good)' : 'var(--line)'}" stroke-width="${isBest ? 2.4 : 1.4}"/>`;
+      s += `<text x="${x}" y="${y+22}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">خانة ${m+1}</text>`;
+      s += `<text x="${x}" y="${y+43}" text-anchor="middle" font-size="13" font-weight="900" fill="${col}">${v>0?'+':''}${v}</text>`;
+      s += `</g>`;
+    });
+    s += `<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">
+      ${turn ? 'الكمبيوتر يختار أعلى قيمة (max)' : 'اللاعب يُفترض أنه يختار أقل قيمة (min)'}</text>`;
+    s += `</svg>`;
+    wrap.innerHTML = s;
+    document.getElementById('treeNote').textContent =
+      'كل فرع = نقلة ممكنة. الدرجة جوه الفرع هي تقييم الوضع بعد النقلة دي، من وجهة نظر الكمبيوتر.';
+  }
+
+  document.getElementById('aiCalc').onclick = calc;
+  document.getElementById('aiReset').onclick = ()=>{
+    b = Array(9).fill(null); scores = null; bestM = null; draw();
+    document.getElementById('aiStatus').className = 'status-line';
+    document.getElementById('aiStatus').textContent = 'اضبط الوضع واضغط "احسب الدرجات"';
+    document.getElementById('aiList').innerHTML = '';
+    document.getElementById('treeBox').style.display = 'none';
+  };
+  document.getElementById('aiTurnBtn').onclick = function(){
+    aTurn = !aTurn;
+    this.textContent = aTurn ? 'الدور: الكمبيوتر (max)' : 'الدور: اللاعب (min)';
+    scores = null; bestM = null; draw();
+    document.getElementById('treeBox').style.display = 'none';
+    document.getElementById('aiList').innerHTML = '';
+  };
+  draw();
+})();
+
+/* ============================================================
+   9) محاكي تبديل الأدوار
+   ============================================================ */
+(function(){
+  const trace = document.getElementById('turnTrace');
+  if(!trace) return;
+  const EV = [
+    {p:'you',   c:'p',  t:'# while not game_over(board):'},
+    {p:'you',   c:'',   t:'if turn == PLAYER:  →  True'},
+    {p:'you',   c:'',   t:'move = get_player_move(board)   # 5'},
+    {p:'you',   c:'x',  t:'board[4] = "X"'},
+    {p:'print', c:'',   t:'print_board(board)'},
+    {p:'swap',  c:'warnc', t:'turn = AI if turn == PLAYER else PLAYER   →  "O"'},
+    {p:'ai',    c:'p',  t:'# اللفة التانية: turn == AI'},
+    {p:'ai',    c:'',   t:'move = best_move(board)   # minimax → 0'},
+    {p:'ai',    c:'o',  t:'board[0] = "O"'},
+    {p:'print', c:'',   t:'print_board(board)'},
+    {p:'swap',  c:'warnc', t:'turn = AI if turn == PLAYER else PLAYER   →  "X"'},
+    {p:'you',   c:'p',  t:'# اللفة التالتة: الدور رجع للاعب'},
+    {p:'you',   c:'',   t:'move = get_player_move(board)   # 3'},
+    {p:'you',   c:'x',  t:'board[2] = "X"'},
+    {p:'print', c:'',   t:'print_board(board)'},
+    {p:'swap',  c:'warnc', t:'turn = AI   →  "O"   ... والحلقة تفضل تلف'}
+  ];
+  let i = 0;
+  const pYou = document.getElementById('pillYou');
+  const pAI = document.getElementById('pillAI');
+  function setPill(el, on, color){
+    el.style.borderColor = on ? color : 'var(--line)';
+    el.style.background = on ? (color === 'var(--accent)' ? 'var(--accent-soft)' : 'var(--violet-soft)') : 'var(--card-2)';
+    el.style.opacity = on ? '1' : '.45';
+    el.style.transform = on ? 'translateY(-3px)' : 'none';
+  }
+  function step(){
+    if(i >= EV.length){
+      trace.innerHTML += `<div style="color:#7ee2a8;margin-top:8px">— خلاص، الحلقة هتخرج لما game_over(board) ترجع True —</div>`;
+      return;
+    }
+    const e = EV[i];
+    trace.innerHTML += `<div class="${e.c}" style="animation:pageIn .3s">${esc(e.t)}</div>`;
+    trace.scrollTop = trace.scrollHeight;
+    if(e.p === 'you'){ setPill(pYou, true, 'var(--accent)'); setPill(pAI, false, 'var(--violet)'); }
+    if(e.p === 'ai'){ setPill(pAI, true, 'var(--violet)'); setPill(pYou, false, 'var(--accent)'); }
+    if(e.p === 'swap'){ setPill(pYou, false, 'var(--accent)'); setPill(pAI, false, 'var(--violet)'); }
+    i++;
+  }
+  document.getElementById('turnStep').onclick = step;
+  document.getElementById('turnReset').onclick = ()=>{
+    i = 0;
+    trace.innerHTML = '<div class="p"># اللعبة لسه بادئة… اضغط "نقلة"</div>';
+    setPill(pYou, true, 'var(--accent)');
+    setPill(pAI, false, 'var(--violet)');
+  };
+  trace.innerHTML = '<div class="p"># اللعبة لسه بادئة… اضغط "نقلة"</div>';
+  setPill(pYou, true, 'var(--accent)');
+  setPill(pAI, false, 'var(--violet)');
+})();
+
+/* ============================================================
+   10) معمل التحقق من الإدخال
+   ============================================================ */
+(function(){
+  const term = document.getElementById('inputTerm');
+  if(!term) return;
+  const taken = {0:'X', 4:'X'};   // الخانة 1 والخانة 5
+  const box = document.getElementById('inputBox');
+  let started = false;
+  function prompt(){
+    term.innerHTML += `<div class="p">Your move (1-9): <span class="cursor"></span></div>`;
+    term.scrollTop = term.scrollHeight;
+  }
+  function log(txt, cls){
+    term.innerHTML += `<div class="${cls||''}" style="animation:pageIn .28s">${esc(txt)}</div>`;
+    term.scrollTop = term.scrollHeight;
+  }
+  function submit(val){
+    if(!started){ started = true; term.innerHTML = ''; }
+    const cur = term.querySelector('.cursor');
+    if(cur) cur.parentElement.innerHTML = `<span class="p">Your move (1-9): </span><span style="color:#e8eefb">${esc(val)}</span>`;
+    const isNum = /^[0-9]+$/.test(val);
+    if(!isNum || !(Number(val) >= 1 && Number(val) <= 9)){
+      log('Please enter a number from 1 to 9.', 'warnc');
+      log('↳ السبب: not text.isdigit() أو الرقم خارج 1–9 → continue', 'p');
+      prompt(); return;
+    }
+    const move = Number(val) - 1;
+    if(taken[move]){
+      log('That square is taken. Try another one.', 'warnc');
+      log('↳ السبب: move (' + move + ') مش موجود في legal_moves → continue', 'p');
+      prompt(); return;
+    }
+    log('✓ مقبول — move = ' + move + '  (الخانة ' + val + ' → index ' + move + ')', 'ok');
+    log('return ' + move + '   # الدالة خلصت والحلقة خرجت', 'p');
+    setTimeout(prompt, 500);
+  }
+  document.getElementById('inputSend').onclick = ()=>submit(box.value.trim());
+  box.addEventListener('keydown', e=>{ if(e.key === 'Enter') submit(box.value.trim()); });
+  document.querySelectorAll('[data-try]').forEach(b=>{
+    b.onclick = ()=>{ box.value = b.dataset.try; submit(b.dataset.try); };
+  });
+  prompt();
+})();
+
+/* ============================================================
+   11) محاكي اللعبة الكاملة (Replay)
+   ============================================================ */
+(function(){
+  const term = document.getElementById('replayTerm');
+  if(!term) return;
+  let items = [], timer = null;
+
+  function cellHtml(v){
+    if(v === 'X') return '<span class="x">X</span>';
+    if(v === 'O') return '<span class="o">O</span>';
+    return '&nbsp;';
+  }
+  function boardHtml(b){
+    const rows = [];
+    for(let r=0;r<3;r++){
+      rows.push(' ' + b.slice(r*3, r*3+3).map(cellHtml).join(' | ') + ' ');
+    }
+    return rows.join('\n-----------\n');
+  }
+  function build(){
+    items = [];
+    let b = Array(9).fill(null);
+    const push = (cls, txt)=>items.push({cls, txt});
+    push('', 'Tic Tac Toe - You are X, computer is O');
+    push('', 'Squares are numbered 1 to 9, left to right, top to bottom');
+    push('', '  1 | 2 | 3\n  4 | 5 | 6\n  7 | 8 | 9');
+    push('', boardHtml(b));
+    // اللاعب بيلعب أحسن نقلة متاحة في كل دور — فالنتيجة الطبيعية تعادل
+    while(!winnerOf(b) && !full(b)){
+      let pick = null, best = Infinity;
+      for(let i=0;i<9;i++){
+        if(b[i]) continue;
+        b[i] = 'X';
+        const sc = mm(b, true, -Infinity, Infinity, 0);
+        b[i] = null;
+        if(sc < best){ best = sc; pick = i; }
+      }
+      if(pick === null) break;
+      push('p', 'Your move (1-9): ' + (pick + 1));
+      b[pick] = 'X';
+      push('', boardHtml(b));
+      if(winnerOf(b) || full(b)) break;
+      const m = aiPick(b);
+      if(m != null){ b[m] = 'O'; push('p', 'Computer plays square ' + (m+1)); }
+      push('', boardHtml(b));
+    }
+    const w = winnerOf(b);
+    if(w === 'X') push('ok', 'You win!');
+    else if(w === 'O') push('ok', 'Computer wins!');
+    else push('ok', "It's a draw!");
+  }
+  function play(){
+    clearInterval(timer);
+    build();
+    term.innerHTML = '';
+    let i = 0;
+    timer = setInterval(()=>{
+      if(i >= items.length){ clearInterval(timer); return; }
+      const it = items[i++];
+      const d = document.createElement('div');
+      if(it.cls) d.className = it.cls;
+      d.style.animation = 'pageIn .3s';
+      d.innerHTML = it.txt.replace(/\n/g,'<br>');
+      term.appendChild(d);
+      term.scrollTop = term.scrollHeight;
+    }, 190);
+  }
+  document.getElementById('replayBtn').onclick = play;
+  document.getElementById('replayReset').onclick = ()=>{ clearInterval(timer); term.innerHTML = ''; };
+})();
+
+/* ============================================================
+   13) الاختبارات القصيرة (Quiz)
+   ============================================================ */
+const QUIZ = {
+  board: [
+    {q:'إيه اللي بترجعه <code>winner(board)</code> لو مفيش أي فائز؟',
+     o:['<code>0</code>','<code>False</code>','<code>None</code>','نص فاضي'], a:2,
+     e:'الدالة بترجع <code>None</code> صريح في آخر سطر. استخدمنا None مش False لأن الدالة بترجع "العلامة" نفسها لما فيه فائز — فمحتاجين قيمة تالتة تعني "مفيش".'},
+    {q:'ليه بنكتب <code>board[a] != EMPTY</code> قبل مقارنة التلات خانات؟',
+     o:['لتحسين السرعة فقط','عشان 3 خانات فاضية متساوية ومتحسبش فوز','عشان نتجنب IndexError','مفيش لازمة ليها'], a:1,
+     e:'من غير الشرط ده، أي 3 خانات فاضية هتتحقق فيها المساواة <code>" " == " " == " "</code>، والبرنامج هيقول إن فيه فائز في لوحة فاضية!'},
+    {q:'لو فيه X في الخانة 0 بس، إيه نتيجة <code>legal_moves(board)</code>؟',
+     o:['<code>[0, 1, …, 8]</code>','<code>[1, 2, …, 8]</code>','<code>[2, …, 9]</code>','<code>[0]</code>'], a:1,
+     e:'الدالة بترجع الـ indexات الفاضية بس — الخانة 0 مشغولة فمش موجودة. الباقي 1 إلى 8.'},
+    {q:'إيه تعريف التعادل في الكود؟',
+     o:['اللوحة مليانة بس','مفيش فائز بس','مفيش فائز + مفيش خانات فاضية','اللاعب مش قادر يلعب'], a:2,
+     e:'<code>winner(board) is None and not legal_moves(board)</code> — الشرطين مع بعض. لو اللوحة مليانة وفيه فائز، دي فوز مش تعادل.'}
+  ],
+  ai: [
+    {q:'في دور الكمبيوتر، <code>minimax</code> بتختار إيه؟',
+     o:['أصغر قيمة','أكبر قيمة','أول قيمة تتلقاها','القيمة المتوسطة'], a:1,
+     e:'دور الكمبيوتر = <code>max</code>، لأنه بيدوّر على أعلى نتيجة لنفسه. دور اللاعب هو اللي <code>min</code> — لأننا بنفترض إنه هيختار الأسوأ لينا.'},
+    {q:'ليه بنكتب <code>board[move] = EMPTY</code> بعد النداء التكراري؟',
+     o:['لتنظيف الذاكرة','عشان نرجّع اللوحة لحالتها الأصلية (backtracking)','عشان نسرّع البحث','لأن بايثون بتحتاج كده'], a:1,
+     e:'إحنا جرّبنا نقلة على اللوحة الحقيقية. لازم نلغيها قبل ما نجرّب اللي بعدها — وإلا كل التقييمات اللي بعد كده هتبقى على لوحة غلط.'},
+    {q:'<code>best_move(board)</code> بترجع إيه بالظبط؟',
+     o:['درجة من −1 لـ +1','<code>True</code> أو <code>False</code>','رقم الخانة (index)','اللوحة بعد النقلة'], a:2,
+     e:'<code>best_move</code> بترجع رقم الخانة عشان <code>game.py</code> يحط العلامة فيها. أما <code>minimax</code> فبترجع الدرجة. الاتنين مختلفين في النوع.'},
+    {q:'الكمبيوتر عنده نقلة تكسبه فورًا (+1)، ونقلة تانية بتعمل تعادل (0). يختار إيه؟',
+     o:['التعادل — أأمن','الفوز — لأن +1 أكبر من 0','عشوائي','حسب ترتيب الخانات'], a:1,
+     e:'max بيختار +1. أي حاجة أقل معناها إنه راضي بنتيجة أقل وهو قادر على أحسن — وده بالظبط اللي بيمنعه minimax.'}
+  ],
+  game: [
+    {q:'ليه بنكتب <code>move = int(text) - 1</code>؟',
+     o:['لتحويل النص لرقم بس','لتحويل ترقيم المستخدم (1–9) لترقيم القائمة (0–8)','عشان نتجنب الأخطاء','لتقليل عدد الخانات'], a:1,
+     e:'بايثون بيبدأ العد من 0. لو المستخدم كتب 1، لازم يبقى <code>board[0]</code>. من غير الـ −1 كل اللوحة بتتزحزح خانة والخانة 9 بتطلع IndexError.'},
+    {q:'لو المستخدم كتب <code>abc</code>، إيه اللي يحصل؟',
+     o:['البرنامج بيقف بـ ValueError','رسالة خطأ والبرنامج يسأل تاني','بيرجع 0','بيختار خانة عشوائية'], a:1,
+     e:'<code>text.isdigit()</code> بترجع False → بنطبع رسالة و<nobr><code>continue</code></nobr> → نسأل تاني. ده سبب وجود الحلقة <code>while True</code>.'},
+    {q:'شرط حلقة اللعبة الأساسية إيه؟',
+     o:['<code>while True</code>','<code>while not game_over(board)</code>','<code>for i in range(9)</code>','<code>while turn == PLAYER</code>'], a:1,
+     e:'بنفضل نلعب طالما مفيش فائز ومفيش تعادل. الفحص في بداية كل لفة هو اللي بيوقف اللعبة في الوقت الصح.'},
+    {q:'ليه بنكتب <code>if __name__ == "__main__":</code>؟',
+     o:['لتحسين الأداء','عشان اللعبة تشتغل بس لما الملف يتشغل مباشرة','لأن بايثون بتطلبها','لتعريف الدوال'], a:1,
+     e:'لو ملف تاني عمل <code>import game</code>، الشرط بيبقى False — فاللعبة مش هتشتغل تلقائيًا. من غير الشرط أي استيراد هيشغّل اللعبة.'}
+  ],
+};
+
+document.querySelectorAll('.quiz[data-quiz]').forEach(box=>{
+  const data = QUIZ[box.dataset.quiz] || [];
+  let score = 0, answered = 0;
+  box.innerHTML = data.map((item,qi)=>`
+    <div class="q-item">
+      <div class="q-text"><span class="qn">${qi+1}</span><span>${bidiFix(item.q)}</span></div>
+      <div class="q-opts">
+        ${item.o.map((op,oi)=>`<button class="q-opt" data-q="${qi}" data-o="${oi}">
+          <span class="oi">${'ABCD'[oi]}</span><span>${bidiFix(op)}</span></button>`).join('')}
+      </div>
+      <div class="q-exp" id="qexp-${box.dataset.quiz}-${qi}"></div>
+    </div>`).join('') +
+    `<div class="quiz-foot"><span>نتيجتك:</span>
+      <span class="quiz-score">0</span>
+      <span class="muted small">/ ${data.length}</span>
+      <button class="tool-btn" style="margin-inline-start:auto" data-reset>إعادة</button>
+    </div>`;
+
+  box.addEventListener('click', e=>{
+    const btn = e.target.closest('.q-opt');
+    if(btn && !btn.classList.contains('locked')){
+      const qi = +btn.dataset.q, oi = +btn.dataset.o;
+      const item = data[qi];
+      const wrap = btn.parentElement;
+      wrap.querySelectorAll('.q-opt').forEach(b=>{
+        b.classList.add('locked');
+        if(+b.dataset.o === item.a) b.classList.add('correct');
+      });
+      if(oi !== item.a) btn.classList.add('wrong');
+      const exp = box.querySelector('#qexp-' + box.dataset.quiz + '-' + qi);
+      exp.innerHTML = (oi === item.a ? '<b>✓ صح.</b> ' : '<b>✗ غلط.</b> ') + bidiFix(item.e);
+      exp.classList.add('show');
+      answered++;
+      if(oi === item.a) score++;
+      box.querySelector('.quiz-score').textContent = score;
+    }
+    if(e.target.closest('[data-reset]')){
+      box.querySelectorAll('.q-opt').forEach(b=>b.classList.remove('locked','correct','wrong'));
+      box.querySelectorAll('.q-exp').forEach(x=>{ x.classList.remove('show'); x.innerHTML=''; });
+      score = 0; answered = 0;
+      box.querySelector('.quiz-score').textContent = '0';
+    }
+  });
+});
+</script>
+</body>
+</html>
